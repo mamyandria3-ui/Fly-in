@@ -6,7 +6,6 @@ from src.models.zone import Zone
 class Pathfinder:
     def __init__(self, network: Network) -> None:
         self.network = network
-        self.penalties: dict[tuple[str, str], float] = {}
 
     def _get_cost(self, zone: Zone) -> float:
         base_cost = zone.get_movement_cost()
@@ -14,7 +13,13 @@ class Pathfinder:
             return base_cost - 0.1
         return base_cost
 
-    def find_shortest_path(self, start: str, end: str) -> list[str] | None:
+    def find_shortest_path(
+        self, start: str, end: str,
+        penalties: dict[tuple[str, str], float] | None = None
+    ) -> list[str] | None:
+        if penalties is None:
+            penalties = {}
+
         dist: dict[str, float] = {
             node: float('inf') for node in self.network.zones
         }
@@ -40,7 +45,7 @@ class Pathfinder:
                 cost = self._get_cost(neighbor)
                 a, b = sorted([current_node, neighbor.name])
                 edge = (a, b)
-                cost = cost * self.penalties.get(edge, 1.0)
+                cost = cost * penalties.get(edge, 1.0)
                 new_dist = current_dist + cost
                 if new_dist < dist[neighbor.name]:
                     dist[neighbor.name] = new_dist
@@ -63,7 +68,7 @@ class Pathfinder:
     def find_multiple_paths(self,
                             start: str,
                             end: str, k: int = 3) -> list[list[str]]:
-        self.penalties = {}
+        penalties: dict[tuple[str, str], float] = {}
         paths: list[list[str]] = []
         for _ in range(k):
             path = self.find_shortest_path(start, end)
@@ -75,6 +80,5 @@ class Pathfinder:
             for i in range(len(path) - 1):
                 a, b = sorted([path[i], path[i + 1]])
                 edge = (a, b)
-                self.penalties[edge] = self.penalties.get(edge, 1.0) * 10.0
-        self.penalties = {}
+                penalties[edge] = penalties.get(edge, 1.0) * 10.0
         return paths
