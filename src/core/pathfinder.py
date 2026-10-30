@@ -6,6 +6,7 @@ from src.models.zone import Zone
 class Pathfinder:
     def __init__(self, network: Network) -> None:
         self.network = network
+        self.penalties: dict[tuple[str, str], float] = {}
 
     def _get_cost(self, zone: Zone) -> float:
         base_cost = zone.get_movement_cost()
@@ -37,6 +38,9 @@ class Pathfinder:
                 if not neighbor.is_accessible():
                     continue
                 cost = self._get_cost(neighbor)
+                a, b = sorted([current_node, neighbor.name])
+                edge = (a, b)
+                cost = cost * self.penalties.get(edge, 1.0)
                 new_dist = current_dist + cost
                 if new_dist < dist[neighbor.name]:
                     dist[neighbor.name] = new_dist
@@ -55,3 +59,22 @@ class Pathfinder:
         path.reverse()
 
         return path
+
+    def find_multiple_paths(self,
+                            start: str,
+                            end: str, k: int = 3) -> list[list[str]]:
+        self.penalties = {}
+        paths: list[list[str]] = []
+        for _ in range(k):
+            path = self.find_shortest_path(start, end)
+            if path is None:
+                break
+            if path in paths:
+                break
+            paths.append(path)
+            for i in range(len(path) - 1):
+                a, b = sorted([path[i], path[i + 1]])
+                edge = (a, b)
+                self.penalties[edge] = self.penalties.get(edge, 1.0) * 10.0
+        self.penalties = {}
+        return paths
