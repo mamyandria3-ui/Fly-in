@@ -30,13 +30,45 @@ class Simulation:
 
     def run(self) -> list[str]:
         while not self._is_finished() and self.turns < self.max_turns:
-            self._execute_turn()
+            line = self._execute_turn()
+            if line:
+                self.output.append(line)
         if not self._is_finished():
             raise RuntimeError(f"Simulation failed after {self.turns} turns")
         return self.output
 
     def _execute_turn(self) -> str:
-        return ""
+        line_parts: list[str] = []
+
+        for drone in self.drones:
+            if drone.is_delivered():
+                continue
+            if drone.is_in_transit():
+                continue
+            if not drone.path:
+                continue
+
+            if not isinstance(drone.current_location, str):
+                continue
+
+            next_dest_name = drone.path[0]
+            next_zone = self.network.get_zone(next_dest_name)
+
+            if self._can_enter_zone(next_zone):
+                source_zone = self.network.get_zone(drone.current_location)
+                source_zone.remove_drone(drone.drone_id)
+                next_zone.add_drone(drone.drone_id)
+
+                drone.move_to_zone(next_dest_name)
+                drone.advance_path()
+
+                if next_dest_name == self.network.end_hub_name:
+                    drone.mark_delivered()
+
+                line_parts.append(self._format_move(drone, next_dest_name))
+
+        self.turns += 1
+        return " ".join(line_parts)
 
     def _can_enter_zone(self, zone: Zone) -> bool:
         return not zone.is_full()
