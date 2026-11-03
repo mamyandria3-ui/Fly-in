@@ -3,22 +3,15 @@ from src.core.pathfinder import Pathfinder
 from src.core.simulation import Simulation
 
 parser = Parser()
-network = parser.parse_file("maps/easy/03_basic_capacity.txt")
+network = parser.parse_file("maps/medium/02_circular_loop.txt")
+connection = network.get_connections_from("start")
 pathfinder = Pathfinder(network)
 sim = Simulation(network, pathfinder)
 
-print(len(sim.drones))
-
-start_zone = network.get_zone("start")
-end_zone = network.get_zone("goal")
-print(start_zone.current_drones)
-print(end_zone.current_drones)
-
-print(sim.drones[0].path)
-print(sim.drones[1].path)
-
 output = sim.run()
 
-for line in output:
-    print(line)
+for i, line in enumerate(output, 1):
+    print(f"T{i}: {line}")
 
+print(f"\nTurns executes {sim.turns}")
+print(f"Lignes dans output: {len(sim.output)}")
