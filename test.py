@@ -3,7 +3,7 @@ from src.core.pathfinder import Pathfinder
 from src.core.simulation import Simulation
 
 parser = Parser()
-network = parser.parse_file("maps/medium/02_circular_loop.txt")
+network = parser.parse_file("maps/challenger/01_the_impossible_dream.txt")
 connection = network.get_connections_from("start")
 pathfinder = Pathfinder(network)
 sim = Simulation(network, pathfinder)

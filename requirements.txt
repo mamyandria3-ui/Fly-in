@@ -1,3 +1,22 @@
 pydantic
 flake8-docstrings
 mypy
+
+
+easy
+- linear_path : 4
+- simple_fork : 4
+- basic_capacity : 4
+
+medium
+- dead_end_trap : 8
+- circular_loop : 16 / target dans le sujet : <= 15 turns
+- priority_puzzle : 7
+
+hard
+- maze_nightmare : 14
+- capacity_hell : 18
+- ultimate_challenge : 26
+
+challenger
+- the impossible dream : 47 / target dans le sujet : <= 45 turns

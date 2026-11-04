@@ -18,13 +18,29 @@ class Simulation:
         end_name = self.network.end_hub_name
         start_zone = self.network.get_zone(start_name)
 
-        path = self.pathfinder.find_shortest_path(start_name, end_name)
-        if path is None:
+        paths = self.pathfinder.find_multiple_paths(start_name, end_name, k=3)
+        if not paths:
             raise RuntimeError(f"No path from {start_name} to {end_name}")
+
+        def path_cost(p: list[str]) -> float:
+            cost = 0.0
+            for z in p[1:]:
+                cost += self.pathfinder.get_cost(self.network.get_zone(z))
+            return cost
+
+        best_cost = path_cost(paths[0])
+        limit = best_cost * 1.2
+
+        usable_paths = [p for p in paths if path_cost(p) <= limit]
+
+        print(f" total paths: {len(paths)}, usable: {len(usable_paths)}")
+        for i, p in enumerate(usable_paths):
+            print(f" usable[{i}]: cost={path_cost(p):.2f} -> {p}")
 
         for i in range(1, self.network.nb_drones + 1):
             drone = Drone(drone_id=i, current_location=start_name)
-            drone.path = path[1:]
+            chosen = usable_paths[(i - 1) % len(usable_paths)]
+            drone.path = chosen[1:]
             self.drones.append(drone)
             start_zone.add_drone(i)
 

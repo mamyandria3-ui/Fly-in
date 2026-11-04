@@ -7,7 +7,7 @@ class Pathfinder:
     def __init__(self, network: Network) -> None:
         self.network = network
 
-    def _get_cost(self, zone: Zone) -> float:
+    def get_cost(self, zone: Zone) -> float:
         base_cost = zone.get_movement_cost()
         if zone.zone_type == "priority":
             return base_cost - 0.1
@@ -42,7 +42,7 @@ class Pathfinder:
             for neighbor in self.network.get_neighbors(current_node):
                 if not neighbor.is_accessible():
                     continue
-                cost = self._get_cost(neighbor)
+                cost = self.get_cost(neighbor)
                 a, b = sorted([current_node, neighbor.name])
                 edge = (a, b)
                 cost = cost * penalties.get(edge, 1.0)
@@ -71,7 +71,7 @@ class Pathfinder:
         penalties: dict[tuple[str, str], float] = {}
         paths: list[list[str]] = []
         for _ in range(k):
-            path = self.find_shortest_path(start, end)
+            path = self.find_shortest_path(start, end, penalties)
             if path is None:
                 break
             if path in paths:
