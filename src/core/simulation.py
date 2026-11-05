@@ -32,11 +32,7 @@ class Simulation:
         limit = best_cost * 1.2
 
         usable_paths = [p for p in paths if path_cost(p) <= limit]
-
-        print(f" total paths: {len(paths)}, usable: {len(usable_paths)}")
-        for i, p in enumerate(usable_paths):
-            print(f" usable[{i}]: cost={path_cost(p):.2f} -> {p}")
-
+ 
         for i in range(1, self.network.nb_drones + 1):
             drone = Drone(drone_id=i, current_location=start_name)
             chosen = usable_paths[(i - 1) % len(usable_paths)]
