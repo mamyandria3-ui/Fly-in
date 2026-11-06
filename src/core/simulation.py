@@ -160,4 +160,3 @@ class Simulation:
             "total_path_cost": total_cost,
             "drones_per_turn": drones_per_turn,
         }
-

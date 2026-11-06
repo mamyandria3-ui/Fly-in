@@ -1,7 +1,0 @@
-nb_drones: 2
-nb_drones: 5
-start_hub: start 0 0 [color=green]
-end_hub: goal 10 10 [color=yellow]
-hub: roof1 3 4 [zone=restricted color=red]
-connection: start-roof1
-connection: roof1-goal
