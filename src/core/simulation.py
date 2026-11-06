@@ -37,6 +37,7 @@ class Simulation:
             drone = Drone(drone_id=i, current_location=start_name)
             chosen = usable_paths[(i - 1) % len(usable_paths)]
             drone.path = chosen[1:]
+            drone.path_original = chosen[1:].copy()
             self.drones.append(drone)
             start_zone.add_drone(i)
 
@@ -72,7 +73,7 @@ class Simulation:
                 drone.advance_path()
 
                 if dest_name == self.network.end_hub_name:
-                    drone.mark_delivered()
+                    drone.mark_delivered(self.turns)
 
                 line_parts.append(self._format_move(drone, dest_name))
 
@@ -109,7 +110,7 @@ class Simulation:
                     drone.move_to_zone(next_dest_name)
                     drone.advance_path()
                     if next_dest_name == self.network.end_hub_name:
-                        drone.mark_delivered()
+                        drone.mark_delivered(self.turns)
                     line_parts.append(self._format_move(drone, next_dest_name))
 
         self.turns += 1
@@ -132,3 +133,31 @@ class Simulation:
 
     def _format_move(self, drone: Drone, dest: str) -> str:
         return f"D{drone.drone_id}-{dest}"
+
+    def get_metrics(self) -> dict[str, float | int]:
+        delivered = [d for d in self.drones if d.is_delivered()]
+        nb = len(self.drones)
+
+        average = 0.0
+        if delivered:
+            average = sum(d.arrival_turn for d in delivered) / len(delivered)
+
+        total_cost = 0.0
+        for drone in self.drones:
+            for zone_name in drone.path_original:
+                zone = self.network.get_zone(zone_name)
+                total_cost += self.pathfinder.get_cost(zone)
+
+        drones_per_turn = 0.0
+        if self.turns > 0:
+            drones_per_turn = nb / self.turns
+
+        return {
+            "total_turns": self.turns,
+            "drones_delivered": len(delivered),
+            "drones_total": nb,
+            "avg_turns_per_drone": average,
+            "total_path_cost": total_cost,
+            "drones_per_turn": drones_per_turn,
+        }
+

@@ -8,6 +8,8 @@ class Drone(BaseModel):
     path: list[str] = Field(default_factory=list)
     status: str = "waiting"
     turns_in_transit: int = 0
+    arrival_turn: int = -1
+    path_original: list[str] = Field(default_factory=list)
 
     def is_delivered(self) -> bool:
         return self.status == "delivered"
@@ -39,5 +41,7 @@ class Drone(BaseModel):
             self.turns_in_transit -= 1
         return self.turns_in_transit == 0
 
-    def mark_delivered(self) -> None:
+    def mark_delivered(self, turn: int) -> None:
         self.status = "delivered"
+        self.arrival_turn = turn
+        
