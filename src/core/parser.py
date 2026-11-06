@@ -12,6 +12,7 @@ class Parser:
 
     def parse_file(self, filepath: str) -> Network:
         with open(filepath, 'r', encoding="utf-8") as file:
+            first_content_line = True
             for line_num, line in enumerate(file, start=1):
                 comment_pos = line.find("#")
                 if comment_pos != -1:
@@ -19,6 +20,12 @@ class Parser:
                 stripped = line.strip()
                 if not stripped:
                     continue
+                if first_content_line:
+                    first_content_line = False
+                    if not stripped.startswith("nb_drones:"):
+                        raise ParseError(
+                            line_num,
+                            f"First line must be nb_drones")
                 self._parse_line(stripped, line_num)
         if not self.network.start_hub_name:
             raise FlyInError("Missing start_hub: no start zone defined.")
