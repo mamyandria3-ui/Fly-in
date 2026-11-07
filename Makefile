@@ -1,5 +1,6 @@
 VENV = .venv
 MAP ?= maps/easy/01_linear_path.txt
+FLAGS ?=
 PYTHON = $(VENV)/bin/python3
 
 .PHONY: venv help install run debug clean lint lint-strict
@@ -33,10 +34,10 @@ install: $(VENV)
 
 run: install
 	@echo "Run the routing"
-	@$(PYTHON) -m src.main --map $(MAP)
+	@$(PYTHON) -m src.main --map $(MAP) $(FLAGS)
 
 debug: install
-	@PYTHONPATH=. $(PYTHON) -m pdb src/main.py --map $(MAP)
+	@PYTHONPATH=. $(PYTHON) -m pdb src/main.py --map $(MAP) $(FLAGS)
 
 clean:
 	@find . -type d -name "__pycache__" -prune -exec rm -rf {} +
