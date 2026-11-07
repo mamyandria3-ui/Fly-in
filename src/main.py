@@ -5,6 +5,7 @@ from src.core.parser import Parser
 from src.core.pathfinder import Pathfinder
 from src.core.simulation import Simulation
 from src.core.errors import FlyInError
+from src.visualizer.terminal_renderer import TerminalRenderer
 
 
 def parse_args() -> argparse.Namespace:
@@ -28,6 +29,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Display a graphical visualization with Pygame"
     )
+    parser.add_argument(
+        "--metrics",
+        action="store_true",
+        help="Display metrics"
+    )
     return parser.parse_args()
 
 
@@ -41,7 +47,8 @@ def main(args: argparse.Namespace) -> None:
     if args.pygame:
         pass
     elif args.visual:
-        pass
+        terminal = TerminalRenderer(network)
+        terminal.display(output)
     else:
         for line in output:
             print(line)
