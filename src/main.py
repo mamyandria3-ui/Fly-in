@@ -44,14 +44,23 @@ def main(args: argparse.Namespace) -> None:
     simulation = Simulation(network, pathfinder)
     output = simulation.run()
 
+    for line in output:
+        print(line)
+
     if args.pygame:
         pass
-    elif args.visual:
+    if args.visual:
+        print("\n--- Terminal visualisation ---:\n")
         terminal = TerminalRenderer(network)
         terminal.display(output)
-    else:
-        for line in output:
-            print(line)
+    if args.metrics:
+        metrics = simulation.get_metrics()
+        print("\n--- Simulation Metrics ---:\n")
+        for key, value in metrics.items():
+            if isinstance(value, float):
+                print(f" {key}: {value:.2f}")
+            else:
+                print(f" {key}: {value}")
 
 
 if __name__ == "__main__":
