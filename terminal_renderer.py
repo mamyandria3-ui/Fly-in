@@ -1,6 +1,5 @@
-from src.visualizer.base_renderer import BaseRenderer
-from src.core.network import Network
-from src.models.zone import Zone
+from network import Network
+from zone import Zone
 
 
 RESET = "\033[0m"
@@ -33,7 +32,7 @@ DEFAULT_COLOR = "\033[37m"
 CONNECTION_COLOR = "\033[35m"
 
 
-class TerminalRenderer(BaseRenderer):
+class TerminalRenderer:
     def __init__(self, network: Network) -> None:
         self.network = network
 

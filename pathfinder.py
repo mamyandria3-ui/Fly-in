@@ -1,6 +1,6 @@
 import heapq
-from src.core.network import Network
-from src.models.zone import Zone
+from network import Network
+from zone import Zone
 
 
 class Pathfinder:

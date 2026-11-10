@@ -1,7 +1,7 @@
-from src.core.errors import FlyInError, ParseError
-from src.core.network import Network
-from src.models.connection import Connection
-from src.models.zone import Zone
+from errors import FlyInError, ParseError
+from network import Network
+from connection import Connection
+from zone import Zone
 
 
 class Parser:
@@ -25,7 +25,7 @@ class Parser:
                     if not stripped.startswith("nb_drones:"):
                         raise ParseError(
                             line_num,
-                            f"First line must be nb_drones")
+                            "First line must be nb_drones")
                 self._parse_line(stripped, line_num)
         if not self.network.start_hub_name:
             raise FlyInError("Missing start_hub: no start zone defined.")

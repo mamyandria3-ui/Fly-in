@@ -1,8 +1,8 @@
-from src.core.network import Network
-from src.core.pathfinder import Pathfinder
-from src.models.drone import Drone
-from src.models.zone import Zone
-from src.models.connection import Connection
+from network import Network
+from pathfinder import Pathfinder
+from drone import Drone
+from zone import Zone
+from connection import Connection
 
 
 class Simulation:
@@ -32,7 +32,7 @@ class Simulation:
         limit = best_cost * 1.2
 
         usable_paths = [p for p in paths if path_cost(p) <= limit]
- 
+
         for i in range(1, self.network.nb_drones + 1):
             drone = Drone(drone_id=i, current_location=start_name)
             chosen = usable_paths[(i - 1) % len(usable_paths)]
@@ -89,8 +89,8 @@ class Simulation:
             next_zone = self.network.get_zone(next_dest_name)
 
             if next_zone.zone_type == "restricted":
-                conn = self._find_connection(drone.current_location, next_dest_name)
-
+                conn = self._find_connection(drone.current_location,
+                                             next_dest_name)
                 if conn is None:
                     continue
                 if self._can_enter_connection(conn):

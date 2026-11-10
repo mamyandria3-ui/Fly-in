@@ -1,22 +1,22 @@
 import argparse
 import sys
 from pathlib import Path
-from src.core.parser import Parser
-from src.core.pathfinder import Pathfinder
-from src.core.simulation import Simulation
-from src.core.errors import FlyInError
-from src.visualizer.terminal_renderer import TerminalRenderer
+from parser import Parser
+from pathfinder import Pathfinder
+from simulation import Simulation
+from errors import FlyInError
+from terminal_renderer import TerminalRenderer
+from pygame_renderer import PygameRenderer
 
 
 def parse_args() -> argparse.Namespace:
-    root = Path(__file__).parent.parent
     parser = argparse.ArgumentParser(
         description="Fly-in drone routing simulation"
     )
     parser.add_argument(
         "--map",
         type=Path,
-        default=root / "maps" / "easy" / "01_linear_path.txt",
+        default= "maps/easy/01_linear_path.txt",
         help="Path to the map file to simulate"
     )
     parser.add_argument(
@@ -48,7 +48,8 @@ def main(args: argparse.Namespace) -> None:
         print(line)
 
     if args.pygame:
-        pass
+        game = PygameRenderer(network)
+        game.display(output)
     if args.visual:
         print("\n--- Terminal visualisation ---:\n")
         terminal = TerminalRenderer(network)

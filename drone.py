@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from .connection import Connection
+from connection import Connection
 
 
 class Drone(BaseModel):
