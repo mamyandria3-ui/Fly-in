@@ -78,7 +78,7 @@ class Simulation:
                 drone.advance_path()
 
                 if dest_name == self.network.end_hub_name:
-                    drone.mark_delivered(self.turns)
+                    drone.mark_delivered(self.turns + 1)
 
                 line_parts.append(self._format_move(drone, dest_name))
 
@@ -93,11 +93,12 @@ class Simulation:
             next_dest_name = drone.path[0]
             next_zone = self.network.get_zone(next_dest_name)
 
+            conn = self._find_connection(drone.current_location,
+                                         next_dest_name)
+            if conn is None:
+                continue
+
             if next_zone.zone_type == "restricted":
-                conn = self._find_connection(drone.current_location,
-                                             next_dest_name)
-                if conn is None:
-                    continue
                 if self._can_enter_connection(conn):
                     source_zone = self.network.get_zone(drone.current_location)
                     source_zone.remove_drone(drone.drone_id)
@@ -108,15 +109,22 @@ class Simulation:
                     ))
 
             else:
-                if self._can_enter_zone(next_zone):
+                if self._can_enter_zone(next_zone) and self._can_enter_connection(conn):
                     source_zone = self.network.get_zone(drone.current_location)
                     source_zone.remove_drone(drone.drone_id)
                     next_zone.add_drone(drone.drone_id)
+                    conn.add_drone(drone.drone_id)
                     drone.move_to_zone(next_dest_name)
                     drone.advance_path()
                     if next_dest_name == self.network.end_hub_name:
-                        drone.mark_delivered(self.turns)
+                        drone.mark_delivered(self.turns + 1)
                     line_parts.append(self._format_move(drone, next_dest_name))
+
+        for conn in self.network.connections:
+            for drone_id in list(conn.drones_in_transit):
+                drone = next(d for d in self.drones if d.drone_id == drone_id)
+                if not drone.is_in_transit():
+                    conn.remove_drone(drone_id)
 
         self.turns += 1
         return " ".join(line_parts)
