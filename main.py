@@ -9,6 +9,13 @@ from terminal_renderer import TerminalRenderer
 from pygame_renderer import PygameRenderer
 
 
+RESET = "\033[0m"
+BOLD = "\033[1m"
+CYAN = "\033[36m"
+GREEN = "\033[32m"
+MAGENTA = "\033[35m"
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Fly-in drone routing simulation"
@@ -43,25 +50,29 @@ def main(args: argparse.Namespace) -> None:
     pathfinder = Pathfinder(network)
     simulation = Simulation(network, pathfinder)
     output = simulation.run()
-
+    
+    print()
     for line in output:
         print(line)
 
-    if args.pygame:
-        game = PygameRenderer(network)
-        game.display(output)
     if args.visual:
-        print("\n--- Terminal visualisation ---:\n")
+        print(f"\n{BOLD}-{CYAN}--- Terminal visualisation ---{RESET}:\n")
         terminal = TerminalRenderer(network)
         terminal.display(output)
     if args.metrics:
         metrics = simulation.get_metrics()
-        print("\n--- Simulation Metrics ---:\n")
+        print(f"\n{BOLD}-{CYAN}--- Simulation Metrics ---{RESET}:\n")
         for key, value in metrics.items():
+            formatted_key = f"{MAGENTA}-{key}{RESET}"
             if isinstance(value, float):
-                print(f" {key}: {value:.2f}")
+                formatted_val = f"{GREEN}{value:.2f}{RESET}"
             else:
-                print(f" {key}: {value}")
+                formatted_val = f"{GREEN}{value}{RESET}"
+            print(f" {formatted_key}: {formatted_val}")
+        print()
+    if args.pygame:
+        game = PygameRenderer(network)
+        game.display(output)
 
 
 if __name__ == "__main__":
@@ -71,6 +82,24 @@ if __name__ == "__main__":
     except FileNotFoundError:
         print(f"Error: file not found: {args.map}", file=sys.stderr)
         sys.exit(1)
+    except IsADirectoryError:
+        print(f"Error: {args.map} is a directory", file=sys.stderr)
+        sys.exit(1)
+    except PermissionError:
+        print(f"Error: permission denied for {args.map}", file=sys.stderr)
+        sys.exit(1)
+    except UnicodeDecodeError:
+        print(f"Error: {args.map} is not a valid text file", file=sys.stderr)
+        sys.exit(1)
     except FlyInError as e:
         print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        print("Interrupted by user", file=sys.stderr)
+        sys.exit(130)
+    except EOFError:
+        print("End of input", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        print(f"Error: {type(e).__name__} - {e}", file=sys.stderr)
         sys.exit(1)

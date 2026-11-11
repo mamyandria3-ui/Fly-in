@@ -9,6 +9,8 @@ FLAKE8_EXCLUDE = .venv,venv,__pycache__,.mypy_cache
 MYPY_EXCLUDE = (.venv|venv|__pycache__|.mypy_cache)/
 MYPY_FLAG = --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
+GREEN = \033[0;32m
+RESET = \033[0m
 
 help:
 	@echo "Available targets:"
@@ -30,27 +32,28 @@ install: $(VENV)
 	else \
 		$(VENV)/bin/pip install -r requirements.txt; \
 	fi
-	@echo "Venv created and dependencies installed."
+	@printf "$(GREEN) Venv created and dependencies installed.$(RESET)\n"
 
 run: install
-	@echo "Run the routing"
-	@$(PYTHON) main.py --map $(MAP) --pygame $(FLAGS)
+	@printf "$(GREEN) Run the routing...$(RESET)\n"
+	@$(PYTHON) main.py --map $(MAP) $(FLAGS)
 
 debug: install
+	@printf "$(GREEN) Starting debugger...$(RESET)\n"
 	@PYTHONPATH=. $(PYTHON) -m pdb main.py --map $(MAP) $(FLAGS)
 
 clean:
 	@find . -type d -name "__pycache__" -prune -exec rm -rf {} +
 	@find . -type d -name ".mypy_cache" -prune -exec rm -rf {} +
 	@rm -rf $(VENV)
-	@echo "Caches and virtual environnement removed"
+	@printf "$(GREEN) Caches and virtual environnement removed.$(RESET)\n"
 
 lint:
 	@flake8 . --exclude=$(FLAKE8_EXCLUDE)
 	@mypy . $(MYPY_FLAG) --exclude $(MYPY_EXCLUDE)
-	@echo "Lint passed"
+	@printf "$(GREEN) Lint passed.$(RESET)\n"
 
 lint-strict:
 	@flake8 . --exclude=$(FLAKE8_EXCLUDE)
 	@mypy . --strict --exclude=$(MYPY_EXCLUDE)
-	@echo "Strict lint passed"
+	@printf "$(GREEN) Strict lint passed.$(RESET)\n"
