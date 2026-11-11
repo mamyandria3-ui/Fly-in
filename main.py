@@ -71,8 +71,12 @@ def main(args: argparse.Namespace) -> None:
             print(f" {formatted_key}: {formatted_val}")
         print()
     if args.pygame:
-        game = PygameRenderer(network)
-        game.display(output)
+        if network.nb_drones >= 1000:
+            print("\nToo many drones for Pygame !")
+            print("Please use terminal output to prevent freezing.\n")
+        else:
+            game = PygameRenderer(network)
+            game.display(output)
 
 
 if __name__ == "__main__":

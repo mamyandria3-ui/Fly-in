@@ -8,10 +8,15 @@ from connection import Connection
 class Simulation:
     def __init__(self, network: Network, pathfinder: Pathfinder) -> None:
         self.network = network
+        if 100 <= self.network.nb_drones < 1000:
+            print(
+                f"WARNING: {self.network.nb_drones} drones is a lot, "
+                f"simulation with pygame may be slow."
+            )
         self.pathfinder = pathfinder
         self.turns: int = 0
         self.output: list[str] = []
-        self.max_turns: int = 500
+        self.max_turns: int = max(500, self.network.nb_drones * 50)
         self.drones: list[Drone] = []
 
         start_name = self.network.start_hub_name
