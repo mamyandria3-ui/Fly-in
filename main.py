@@ -56,12 +56,12 @@ def main(args: argparse.Namespace) -> None:
         print(line)
 
     if args.visual:
-        print(f"\n{BOLD}-{CYAN}--- Terminal visualisation ---{RESET}:\n")
+        print(f"\n{BOLD}{CYAN}--- Terminal visualisation ---{RESET}:\n")
         terminal = TerminalRenderer(network)
         terminal.display(output)
     if args.metrics:
         metrics = simulation.get_metrics()
-        print(f"\n{BOLD}-{CYAN}--- Simulation Metrics ---{RESET}:\n")
+        print(f"\n{BOLD}{CYAN}--- Simulation Metrics ---{RESET}:\n")
         for key, value in metrics.items():
             formatted_key = f"{MAGENTA}-{key}{RESET}"
             if isinstance(value, float):
