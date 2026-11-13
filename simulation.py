@@ -45,7 +45,7 @@ class Simulation:
         line_parts: list[str] = []
         self.turns += 1
 
-        # --- PHASE 1 : Départs ---
+
         for drone in self.drones:
             if drone.is_delivered() or drone.is_in_transit():
                 continue
@@ -71,7 +71,7 @@ class Simulation:
                         drone.mark_delivered(self.turns)
                     line_parts.append(self._format_move(drone, action))
 
-        # --- PHASE 2 : Arrivées ---
+
         for drone in self.drones:
             if drone.is_delivered():
                 continue
@@ -169,14 +169,22 @@ class Simulation:
                                 wait_key = (current_zone, current_turn)
                                 temp_reservations[wait_key] = temp_reservations.get(wait_key, 0) + 1
                     else:
+                        conn = self._find_connection(current_zone, next_zone_name)
+                        if conn is None:
+                            success = False
+                            break
                         while True:
                             arrival_turn = current_turn + 1
                             zone_key = (next_zone_name, arrival_turn)
+                            conn_key = (f"{conn.zone1_name}-{conn.zone2_name}", arrival_turn)
                             res_z = temp_reservations.get(zone_key, 0)
+                            res_c = temp_reservations.get(conn_key, 0)
                             max_z = float('inf') if next_zone.zone_kind in ("start", "end") else next_zone.max_drones
+                            max_c = conn.max_link_capacity
 
-                            if res_z < max_z:
+                            if res_z < max_z and res_c < max_c:
                                 temp_reservations[zone_key] = res_z + 1
+                                temp_reservations[conn_key] = res_c + 1
                                 temp_scheduled[arrival_turn] = next_zone_name
                                 current_turn = arrival_turn
                                 current_zone = next_zone_name

@@ -25,7 +25,7 @@ COLOR_MAP: dict[str, tuple[int, int, int]] = {
     "gold": (255, 215, 0),
 }
 
-WINDOW_WIDTH = 1200
+WINDOW_WIDTH = 1000
 WINDOW_HEIGHT = 1000
 SCALE = 150
 PADDING = 100

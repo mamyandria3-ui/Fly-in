@@ -156,8 +156,10 @@ class Parser:
             raise ParseError(line_num, f"Invalid connection format: {core}")
         zone1, zone2 = parts_connection
 
-        if zone1 not in self.network.zones or zone2 not in self.network.zones:
-            raise FlyInError(f"Invalid zones {zone1} and {zone2}")
+        if zone1 not in self.network.zones:
+            raise FlyInError(f"Zone '{zone1}' not found (line {line_num})")
+        if zone2 not in self.network.zones:
+            raise FlyInError(f"Zone '{zone2}' not found (line {line_num})")
 
         pair = (min(zone1, zone2), max(zone1, zone2))
         if pair in self.seen_connections:
