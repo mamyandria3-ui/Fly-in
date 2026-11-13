@@ -63,6 +63,12 @@ class Parser:
             raise ParseError(line_num,
                              f"nb_drones must be positive, got {nb_int}.")
 
+        if nb_int > 5000:
+            raise ParseError(line_num,
+                             f"nb_drones is unreasonably high {nb_int}, "
+                             f"maximum allowed is 100 000 to prevent memory crashes."
+            )
+
         self.network.nb_drones = nb_int
         self.nb_drones_set = True
 

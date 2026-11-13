@@ -1,6 +1,0 @@
-nb_drones: 1
-start_hub: start 0 0
-end_hub: goal 10 10
-hub: weird 5 5 [color=red
-connection: start-weird
-connection: weird-goal
