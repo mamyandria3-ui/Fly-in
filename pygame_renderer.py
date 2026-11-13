@@ -95,6 +95,7 @@ class PygameRenderer:
         while True:
             self.camera_x = 0
             self.camera_y = 0
+            speed_multiplier = 1
 
             drone_states: dict[int, tuple[str, float]] = {
                 i: (self.network.start_hub_name, 0.0)
@@ -139,6 +140,10 @@ class PygameRenderer:
                             if event.key == pygame.K_r:
                                 restart = True
                                 break
+                            if event.unicode == '+' or event.key == pygame.K_KP_PLUS:
+                                speed_multiplier = min(speed_multiplier * 2, 8)
+                            if event.unicode == '-' or event.key == pygame.K_KP_MINUS:
+                                speed_multiplier = max(speed_multiplier // 2, 1)
 
                     if restart:
                         break
@@ -154,7 +159,7 @@ class PygameRenderer:
                         self.camera_y -= 8
 
                     if not is_paused:
-                        f += 1
+                        f += speed_multiplier
 
                     screen.fill(BG)
                     self._draw_graph(screen)
@@ -167,7 +172,7 @@ class PygameRenderer:
                         start_px = self._get_dest_pixel_pos(start_str)
                         end_px = self._get_dest_pixel_pos(dest)
 
-                        t = f / 60
+                        t = min(f / 60, 1.0)
                         curr_x = int(start_px[0] * (1 - t) + end_px[0] * t)
                         curr_y = int(start_px[1] * (1 - t) + end_px[1] * t)
                         current_pixels[drone_id] = (curr_x, curr_y, angle)
@@ -188,11 +193,11 @@ class PygameRenderer:
 
                     hud_status = "PAUSED" if is_paused else f"Turn: {turn_num}"
                     self._draw_hud(
-                        screen, hud_status, delivered_count, self.network.nb_drones
+                        screen, hud_status, delivered_count, self.network.nb_drones, speed_multiplier
                     )
 
                     pygame.display.flip()
-                    clock.tick(30) # ✨ Réduit à 30 FPS pour éviter le lag sur la Challenger
+                    clock.tick(60)
 
                 if restart:
                     break
@@ -226,9 +231,8 @@ class PygameRenderer:
                 self._draw_graph(screen)
                 self._draw_legend(screen)
                 
-                # ✨ On garde le nombre de tours au lieu de "COMPLETED"
                 self._draw_hud(
-                    screen, f"Turn: {len(output)}", self.network.nb_drones, self.network.nb_drones
+                    screen, f"Turn: {len(output)}", self.network.nb_drones, self.network.nb_drones, speed_multiplier
                 )
 
                 font = pygame.font.SysFont(None, 72, bold=True)
@@ -257,13 +261,13 @@ class PygameRenderer:
                 screen.blit(sub_text, sub_rect)
 
                 pygame.display.flip()
-                clock.tick(30)
+                clock.tick(60)
 
             if restart:
                 continue
 
     def _draw_hud(
-        self, screen: pygame.Surface, turn_status: str, delivered: int, total: int
+        self, screen: pygame.Surface, turn_status: str, delivered: int, total: int, speed: int
     ) -> None:
         hud_surface = pygame.Surface((WINDOW_WIDTH, 60), pygame.SRCALPHA)
         hud_surface.fill((0, 0, 0, 180))
@@ -275,28 +279,28 @@ class PygameRenderer:
         title_text = title_font.render("FLY-IN SIMULATION", True, (255, 255, 255))
         screen.blit(title_text, (20, 15))
 
+        speed_text = info_font.render(f"Speed: {speed}x", True, (255, 200, 100))
         turn_text = info_font.render(turn_status, True, (200, 200, 200))
         delivered_text = info_font.render(
             f"Delivered: {delivered} / {total}", True, (100, 255, 100)
         )
 
-        screen.blit(turn_text, (WINDOW_WIDTH - turn_text.get_width() - 200, 20))
-        screen.blit(
-            delivered_text, (WINDOW_WIDTH - delivered_text.get_width() - 20, 20)
-        )
+        screen.blit(speed_text, (WINDOW_WIDTH - 450, 20))
+        screen.blit(turn_text, (WINDOW_WIDTH - 300, 20))
+        screen.blit(delivered_text, (WINDOW_WIDTH - 150, 20))
 
         pygame.draw.line(screen, (100, 100, 100), (0, 60), (WINDOW_WIDTH, 60), 2)
 
     def _draw_legend(self, screen: pygame.Surface) -> None:
         font = pygame.font.SysFont(None, 18)
-        start_x = WINDOW_WIDTH - 170
-        start_y = WINDOW_HEIGHT - 160
+        start_x = WINDOW_WIDTH - 260
+        start_y = WINDOW_HEIGHT - 180
 
-        legend_surface = pygame.Surface((160, 140), pygame.SRCALPHA)
+        legend_surface = pygame.Surface((250, 160), pygame.SRCALPHA)
         legend_surface.fill((0, 0, 0, 200))
         screen.blit(legend_surface, (start_x, start_y))
 
-        pygame.draw.rect(screen, (100, 100, 100), (start_x, start_y, 160, 140), 1)
+        pygame.draw.rect(screen, (100, 100, 100), (start_x, start_y, 250, 160), 1)
 
         items = [
             ("Normal", (0, 0, 0)),
@@ -306,18 +310,21 @@ class PygameRenderer:
         ]
 
         for i, (label, color) in enumerate(items):
-            y_pos = start_y + 20 + (i * 25)
+            y_pos = start_y + 20 + (i * 22)
             pygame.draw.circle(screen, DEFAULT_COLOR, (start_x + 25, y_pos), 10)
             pygame.draw.circle(screen, color, (start_x + 25, y_pos), 10, 3)
 
             text = font.render(label, True, (255, 255, 255))
             screen.blit(text, (start_x + 50, y_pos - 8))
 
-        info_text = font.render("Arrows to Pan | Space to Pause", True, (150, 150, 150))
-        screen.blit(info_text, (start_x - 30, start_y + 115))
+        controls1 = font.render("Arrows: Pan | Space: Pause", True, (150, 150, 150))
+        controls2 = font.render("+/-: Speed | R: Restart", True, (150, 150, 150))
+        
+        screen.blit(controls1, (start_x + 15, start_y + 115))
+        screen.blit(controls2, (start_x + 15, start_y + 135))
 
     def _draw_graph(self, screen: pygame.Surface) -> None:
-        font = pygame.font.SysFont(None, 18)
+        font = pygame.font.SysFont(None, 20)
 
         for conn in self.network.connections:
             zone1 = self.network.get_zone(conn.zone1_name)
@@ -346,10 +353,9 @@ class PygameRenderer:
             elif zone.zone_type == "blocked":
                 border_color = COLOR_MAP["red"]
 
-            pygame.draw.circle(screen, color, pos, 35)
-            pygame.draw.circle(screen, border_color, pos, 35, 3)
+            pygame.draw.circle(screen, color, pos, 45)
+            pygame.draw.circle(screen, border_color, pos, 45, 3)
 
-            # ✨ Choix de la couleur du texte (blanc sur fond sombre, noir sur fond clair)
             luminance = 0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2]
             text_color = (0, 0, 0) if luminance > 128 else (255, 255, 255)
 

@@ -25,7 +25,7 @@ class Parser:
                     if not stripped.startswith("nb_drones:"):
                         raise ParseError(
                             line_num,
-                            "First line must be nb_drones")
+                            "First non-comment line must be nb_drones")
                 self._parse_line(stripped, line_num)
         if not self.network.start_hub_name:
             raise FlyInError("Missing start_hub: no start zone defined.")
@@ -193,6 +193,10 @@ class Parser:
                         metadata_str: str, line_num: int) -> dict[str, str]:
         if not metadata_str:
             return {}
+        
+        if not metadata_str.startswith("[") or not metadata_str.endswith("]"):
+            raise ParseError(line_num, f"Malformed metadata: {metadata_str}") 
+
         metadata = metadata_str.strip('[]').split()
         result = {}
         for token in metadata:
@@ -200,7 +204,6 @@ class Parser:
                 continue
             if '=' not in token:
                 raise ParseError(line_num, f"Invalid metadata: {token}")
-            key = token.split('=')[0]
-            value = token.split('=')[1]
+            key, value = token.split('=', 1)
             result[key] = value
         return result
