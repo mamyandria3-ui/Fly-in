@@ -1,7 +1,104 @@
-nb_drones: 1000
-start_hub: start 0 0 [max_drones=1000]
-hub: big_hub 1 0 [max_drones=500]
-end_hub: goal 2 0 [max_drones=1000]
-connection: start-big_hub [max_link_capacity=50]
-connection: big_hub-goal [max_link_capacity=50]
-
+nb_drones: 10
+start_hub: start 0 0
+hub: step1 1 0
+hub: step2 2 0
+hub: step3 3 0
+hub: step4 4 0
+hub: step5 5 0
+hub: step6 6 0
+hub: step7 7 0
+hub: step8 8 0
+hub: step9 9 0
+hub: step10 10 0
+hub: step11 11 0
+hub: step12 12 0
+hub: step13 13 0
+hub: step14 14 0
+hub: step15 15 0
+hub: step16 16 0
+hub: step17 17 0
+hub: step18 18 0
+hub: step19 19 0
+hub: step20 20 0
+hub: step21 21 0
+hub: step22 22 0
+hub: step23 23 0
+hub: step24 24 0
+hub: step25 25 0
+hub: step26 26 0
+hub: step27 27 0
+hub: step28 28 0
+hub: step29 29 0
+hub: step30 30 0
+hub: step31 31 0
+hub: step32 32 0
+hub: step33 33 0
+hub: step34 34 0
+hub: step35 35 0
+hub: step36 36 0
+hub: step37 37 0
+hub: step38 38 0
+hub: step39 39 0
+hub: step40 40 0
+hub: step41 41 0
+hub: step42 42 0
+hub: step43 43 0
+hub: step44 44 0
+hub: step45 45 0
+hub: step46 46 0
+hub: step47 47 0
+hub: step48 48 0
+hub: step49 49 0
+hub: step50 50 0
+end_hub: goal 51 0
+connection: start-step1
+connection: step1-step2
+connection: step2-step3
+connection: step3-step4
+connection: step4-step5
+connection: step5-step6
+connection: step6-step7
+connection: step7-step8
+connection: step8-step9
+connection: step9-step10
+connection: step10-step11
+connection: step11-step12
+connection: step12-step13
+connection: step13-step14
+connection: step14-step15
+connection: step15-step16
+connection: step16-step17
+connection: step17-step18
+connection: step18-step19
+connection: step19-step20
+connection: step20-step21
+connection: step21-step22
+connection: step22-step23
+connection: step23-step24
+connection: step24-step25
+connection: step25-step26
+connection: step26-step27
+connection: step27-step28
+connection: step28-step29
+connection: step29-step30
+connection: step30-step31
+connection: step31-step32
+connection: step32-step33
+connection: step33-step34
+connection: step34-step35
+connection: step35-step36
+connection: step36-step37
+connection: step37-step38
+connection: step38-step39
+connection: step39-step40
+connection: step40-step41
+connection: step41-step42
+connection: step42-step43
+connection: step43-step44
+connection: step44-step45
+connection: step45-step46
+connection: step46-step47
+connection: step47-step48
+connection: step48-step49
+connection: step49-step50
+connection: step50-goal

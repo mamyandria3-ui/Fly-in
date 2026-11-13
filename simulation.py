@@ -3,6 +3,7 @@ from pathfinder import Pathfinder
 from drone import Drone
 from zone import Zone
 from connection import Connection
+from errors import FlyInError
 
 
 class Simulation:
@@ -38,7 +39,10 @@ class Simulation:
             line = self._execute_turn()
             self.output.append(line)
         if not self._is_finished():
-            raise RuntimeError(f"Simulation failed after {self.turns} turns")
+            raise RuntimeError(
+                f"Simulation exceeded maximum turns {self.max_turns}."
+                f"Possible deadlock or infinite loop."
+            )
         return self.output
 
     def _execute_turn(self) -> str:
@@ -119,7 +123,10 @@ class Simulation:
         for drone in self.drones:
             paths = self.pathfinder.find_multiple_paths(start_name, end_name, k=3)
             if not paths:
-                continue
+                raise FlyInError(
+                    f"No valid path found from {start_name} to {end_name}. "
+                    f"The graph is disconnected."
+                )
 
             best_path = None
             best_finish_turn = float('inf')
