@@ -1,3 +1,12 @@
+"""Input file parser for the drone routing system.
+
+This module defines the :class:`Parser` class, which reads a map description
+file and builds the corresponding :class:`Network`. The parser validates the
+syntax and semantics of each line (number of drones, zones/hubs, connections,
+and metadata) and raises :class:`ParseError` or :class:`FlyInError` on
+invalid input.
+"""
+
 from errors import FlyInError, ParseError
 from network import Network
 from connection import Connection
@@ -5,12 +14,48 @@ from zone import Zone
 
 
 class Parser:
+    """Parse a map description file into a :class:`Network`.
+
+    The parser reads the input file line by line, ignoring comments (starting
+    with ``#``) and blank lines, and dispatches each meaningful line to the
+    appropriate handler. It enforces that the first meaningful line defines
+    the number of drones, that zones are unique, that connections reference
+    existing zones, and that both a start and an end hub are defined.
+
+    Attributes:
+        network: The :class:`Network` instance being built during parsing.
+        seen_connections: Set of already seen connections, normalized as
+            sorted ``(zone1, zone2)`` tuples, used to detect duplicates.
+        nb_drones_set: Whether the ``nb_drones`` directive has already been
+            parsed.
+    """
+
     def __init__(self) -> None:
+        """Initialize the parser with an empty network and clean state."""
         self.network: Network = Network()
         self.seen_connections: set[tuple[str, str]] = set()
         self.nb_drones_set: bool = False
 
     def parse_file(self, filepath: str) -> Network:
+        """Parse the given map description file.
+
+        Reads the file, strips comments and blank lines, and parses each
+        meaningful line. The first meaningful line must be an ``nb_drones:``
+        directive. After parsing, the method checks that a start hub and an
+        end hub have been defined.
+
+        Args:
+            filepath: Path to the map description file.
+
+        Returns:
+            The fully built :class:`Network`.
+
+        Raises:
+            ParseError: If a line is malformed or semantically invalid, or if
+                the first meaningful line is not ``nb_drones:``.
+            FlyInError: If no start hub or no end hub is defined.
+            OSError: If the file cannot be opened or read.
+        """
         with open(filepath, 'r', encoding="utf-8") as file:
             first_content_line = True
             for line_num, line in enumerate(file, start=1):
@@ -35,6 +80,16 @@ class Parser:
         return self.network
 
     def _parse_line(self, line: str, line_num: int) -> None:
+        """Dispatch a single meaningful line to the appropriate handler.
+
+        Args:
+            line: The stripped line to parse (without comment or surrounding
+                whitespace).
+            line_num: Line number in the input file, used for error messages.
+
+        Raises:
+            ParseError: If the line does not start with a known directive.
+        """
         if line.startswith("nb_drones:"):
             self._parse_nb_drones(line, line_num)
         elif line.startswith("connection:"):
@@ -49,6 +104,21 @@ class Parser:
             raise ParseError(line_num, f"Unknown line format: '{line}'")
 
     def _parse_nb_drones(self, line: str, line_num: int) -> None:
+        """Parse an ``nb_drones:`` directive.
+
+        Sets the network's ``nb_drones`` value. The value must be a strictly
+        positive integer, must not exceed an upper bound, and must appear
+        only once.
+
+        Args:
+            line: The line containing the ``nb_drones`` directive.
+            line_num: Line number in the input file, used for error messages.
+
+        Raises:
+            ParseError: If the directive is duplicated, if the value is not
+                an integer, if it is not positive, or if it exceeds the
+                maximum allowed value.
+        """
         if self.nb_drones_set:
             raise ParseError(line_num, "Duplicate nb_drones definition")
 
@@ -73,6 +143,22 @@ class Parser:
         self.nb_drones_set = True
 
     def _parse_zone(self, line: str, line_num: int, kind: str) -> None:
+        """Parse a ``hub:``, ``start_hub:`` or ``end_hub:`` directive.
+
+        Builds a :class:`Zone` from the line's content and metadata, checks
+        its validity (coordinates, type, capacity), and registers it in the
+        network. Start and end hubs have a forced capacity of ``1`` and are
+        recorded on the network as ``start_hub_name`` / ``end_hub_name``.
+
+        Args:
+            line: The line containing the zone directive.
+            line_num: Line number in the input file, used for error messages.
+            kind: Zone kind, one of ``"start"``, ``"end"`` or ``"regular"``.
+
+        Raises:
+            ParseError: If the zone format, coordinates, type, capacity, or
+                name are invalid, or if a start/end hub is defined twice.
+        """
         body = line.split(":", 1)[1].strip()
 
         if "[" in body:
@@ -148,6 +234,22 @@ class Parser:
             self.network.end_hub_name = name
 
     def _parse_connection(self, line: str, line_num: int) -> None:
+        """Parse a ``connection:`` directive.
+
+        Validates the connection format (``zone1-zone2``), checks that both
+        zones exist, ensures the connection is not a duplicate, and builds a
+        :class:`Connection` with the given capacity, then registers it in the
+        network.
+
+        Args:
+            line: The line containing the ``connection`` directive.
+            line_num: Line number in the input file, used for error messages.
+
+        Raises:
+            ParseError: If the connection format, capacity, or duplicate
+                check fails.
+            FlyInError: If either of the referenced zones does not exist.
+        """
         connection = line.split(":")[1]
         if "[" in connection:
             parts = connection.split("[", 1)
@@ -197,6 +299,21 @@ class Parser:
 
     def _parse_metadata(self,
                         metadata_str: str, line_num: int) -> dict[str, str]:
+        """Parse a metadata block of the form ``[key=value key=value ...]``.
+
+        Args:
+            metadata_str: The metadata string, including the surrounding
+                square brackets. May be empty.
+            line_num: Line number in the input file, used for error messages.
+
+        Returns:
+            A dictionary mapping each metadata key to its raw string value.
+            Returns an empty dictionary if ``metadata_str`` is empty.
+
+        Raises:
+            ParseError: If the metadata block is malformed (missing brackets
+                or a token without ``=``).
+        """
         if not metadata_str:
             return {}
         

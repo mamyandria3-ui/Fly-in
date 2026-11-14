@@ -1,3 +1,12 @@
+"""Pygame-based graphical renderer for the drone routing system.
+
+This module defines the :class:`PygameRenderer` class, which replays a
+simulation output as an animated graph inside a Pygame window. Zones are
+drawn as colored circles (with borders reflecting their type), connections
+as lines, and drones as animated triangles. The renderer supports panning,
+pausing, speed adjustment, and replay, and displays a HUD and a legend.
+"""
+
 import os
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 import pygame
@@ -43,7 +52,36 @@ DEFAULT_COLOR = (200, 200, 200)
 
 
 class PygameRenderer:
+    """Replay simulation output as an animated 2D graph in Pygame.
+
+    The renderer computes the pixel coordinates of every zone from the
+    network's map coordinates, then plays back the simulation turn by turn,
+    animating drone movements between zones and along connections. Interaction
+    is provided through the keyboard (pan, pause, speed, restart, quit).
+
+    Attributes:
+        network: The :class:`Network` being rendered.
+        min_x: Minimum X coordinate among zones (used for scaling).
+        max_x: Maximum X coordinate among zones (used for scaling).
+        min_y: Minimum Y coordinate among zones (used for scaling).
+        max_y: Maximum Y coordinate among zones (used for scaling).
+        offset_x: Horizontal pixel offset used to center the graph.
+        offset_y: Vertical pixel offset used to center the graph.
+        camera_x: Current horizontal camera panning offset in pixels.
+        camera_y: Current vertical camera panning offset in pixels.
+    """
+
     def __init__(self, network: Network) -> None:
+        """Initialize the renderer and compute the graph's pixel layout.
+
+        Computes the bounding box of the network's zones and derives the
+        offsets needed to center the graph in the window. If the network has
+        no zones, all bounds and offsets default to ``0``.
+
+        Args:
+            network: The :class:`Network` whose zones and connections are
+                rendered.
+        """
         self.network = network
 
         if not self.network.zones:
@@ -66,11 +104,34 @@ class PygameRenderer:
         self.camera_y = 0
 
     def _get_pixel_pos(self, zone: Zone) -> tuple[int, int]:
+        """Convert a zone's map coordinates into window pixel coordinates.
+
+        Args:
+            zone: The :class:`Zone` to convert.
+
+        Returns:
+            A ``(x, y)`` tuple of integers in window pixel coordinates,
+            accounting for centering offsets and the current camera position.
+        """
         px = (zone.x - self.min_x) * SCALE + self.offset_x + self.camera_x
         py = (self.max_y - zone.y) * SCALE + self.offset_y + self.camera_y
         return (px, py)
 
     def _get_dest_pixel_pos(self, dest: str) -> tuple[int, int]:
+        """Return the pixel position of a move destination.
+
+        If ``dest`` is a zone name, its pixel position is returned. If it is
+        a connection identifier of the form ``"zone1-zone2"`` (in either
+        order), the midpoint between the two zones is returned. Otherwise,
+        ``(0, 0)`` is returned.
+
+        Args:
+            dest: A destination string, either a zone name or a connection
+                identifier.
+
+        Returns:
+            A ``(x, y)`` tuple of integers in window pixel coordinates.
+        """
         if dest in self.network.zones:
             return self._get_pixel_pos(self.network.get_zone(dest))
 
@@ -87,6 +148,19 @@ class PygameRenderer:
         return (0, 0)
 
     def display(self, output: list[str]) -> None:
+        """Run the interactive Pygame window and replay the simulation.
+
+        Opens a Pygame window and plays the simulation turn by turn, animating
+        each drone move. Handles user input for panning (arrow keys), pausing
+        (space), speed control (``+`` / ``-``), restart (``R``), and quit
+        (``ESC`` or window close). At the end of the replay, a success screen
+        is displayed until the user restarts or quits.
+
+        Args:
+            output: The list of per-turn strings produced by the simulation,
+                where each non-empty string contains space-separated moves in
+                the ``"D<id>-<dest>"`` format.
+        """
         pygame.init()
         screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
         pygame.display.set_caption("Fly-in Simulation")
@@ -269,6 +343,19 @@ class PygameRenderer:
     def _draw_hud(
         self, screen: pygame.Surface, turn_status: str, delivered: int, total: int, speed: int
     ) -> None:
+        """Draw the top heads-up display (HUD) bar.
+
+        Renders a semi-transparent bar showing the simulation title, current
+        speed, turn/status label, and the delivered-drones count.
+
+        Args:
+            screen: The Pygame surface to draw onto.
+            turn_status: Text describing the current turn or state (e.g.
+                ``"Turn: 12"`` or ``"PAUSED"``).
+            delivered: Number of drones already delivered.
+            total: Total number of drones in the simulation.
+            speed: Current speed multiplier applied to the animation.
+        """
         hud_surface = pygame.Surface((WINDOW_WIDTH, 60), pygame.SRCALPHA)
         hud_surface.fill((0, 0, 0, 180))
         screen.blit(hud_surface, (0, 0))
@@ -292,6 +379,14 @@ class PygameRenderer:
         pygame.draw.line(screen, (100, 100, 100), (0, 60), (WINDOW_WIDTH, 60), 2)
 
     def _draw_legend(self, screen: pygame.Surface) -> None:
+        """Draw the legend panel in the bottom-right corner.
+
+        The legend summarizes the zone-type color coding (normal, restricted,
+        priority, blocked) and the keyboard controls.
+
+        Args:
+            screen: The Pygame surface to draw onto.
+        """
         font = pygame.font.SysFont(None, 18)
         start_x = WINDOW_WIDTH - 260
         start_y = WINDOW_HEIGHT - 180
@@ -324,6 +419,18 @@ class PygameRenderer:
         screen.blit(controls2, (start_x + 15, start_y + 135))
 
     def _draw_graph(self, screen: pygame.Surface) -> None:
+        """Draw all connections and zones of the network.
+
+        Connections are drawn as lines between zone centers. Zones are drawn
+        as filled circles whose fill color comes from the zone's ``color``
+        attribute when set, or a kind-based default otherwise. A border is
+        drawn around each zone based on its type (yellow for restricted, cyan
+        for priority, red for blocked). The zone name is rendered inside each
+        circle, with a text color chosen for readability based on luminance.
+
+        Args:
+            screen: The Pygame surface to draw onto.
+        """
         font = pygame.font.SysFont(None, 20)
 
         for conn in self.network.connections:
@@ -366,6 +473,19 @@ class PygameRenderer:
     def _draw_drones(
         self, screen: pygame.Surface, positions: dict[int, tuple[int, int, float]]
     ) -> None:
+        """Draw every drone as a small oriented triangle.
+
+        Each drone is rendered as a triangle rotated to face its movement
+        direction. A small perpendicular stagger is applied based on the
+        drone id so that drones sharing the same position remain visually
+        distinguishable.
+
+        Args:
+            screen: The Pygame surface to draw onto.
+            positions: Mapping from drone id to a ``(x, y, angle)`` tuple,
+                where ``x`` and ``y`` are pixel coordinates and ``angle`` is
+                the orientation in radians.
+        """
         for drone_id, (px, py, angle) in positions.items():
             color = DRONE_COLOR[drone_id % len(DRONE_COLOR)]
 

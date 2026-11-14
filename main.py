@@ -1,3 +1,13 @@
+"""Command-line entry point for the Fly-in drone routing simulation.
+
+This module provides the ``main`` entry point of the project. It parses the
+command-line arguments, reads and parses the map file, runs the simulation,
+and prints the resulting moves. Optional flags enable a terminal
+visualisation, simulation metrics, and a Pygame-based graphical animation.
+It also translates common runtime errors into clean, user-friendly messages
+with appropriate exit codes.
+"""
+
 import argparse
 import sys
 from pathlib import Path
@@ -17,6 +27,19 @@ MAGENTA = "\033[35m"
 
 
 def parse_args() -> argparse.Namespace:
+    """Parse command-line arguments.
+
+    Defines and parses the arguments supported by the program:
+
+    - ``--map``: path to the map file to simulate (defaults to
+      ``maps/easy/01_linear_path.txt``).
+    - ``--visual``: enable the per-turn terminal visualisation.
+    - ``--pygame``: enable the Pygame graphical visualisation.
+    - ``--metrics``: print simulation metrics at the end.
+
+    Returns:
+        The parsed arguments as an :class:`argparse.Namespace`.
+    """
     parser = argparse.ArgumentParser(
         description="Fly-in drone routing simulation"
     )
@@ -45,6 +68,19 @@ def parse_args() -> argparse.Namespace:
 
 
 def main(args: argparse.Namespace) -> None:
+    """Run the simulation and optionally display visualisations and metrics.
+
+    Parses the map file, builds the network and the pathfinder, runs the
+    simulation, and prints the raw output moves. Depending on the flags
+    provided in ``args``, it may also print a colorized per-turn terminal
+    visualisation, print aggregate simulation metrics, and open the Pygame
+    graphical renderer. The Pygame renderer is skipped when the simulation
+    uses 1000 drones or more, to avoid freezing the window.
+
+    Args:
+        args: Parsed command-line arguments, as returned by
+            :func:`parse_args`.
+    """
     parser = Parser()
     network = parser.parse_file(str(args.map))
     pathfinder = Pathfinder(network)
