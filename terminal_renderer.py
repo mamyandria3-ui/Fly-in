@@ -84,7 +84,7 @@ class TerminalRenderer:
                     self._colorize_move(m) for m in line.split()
                 )
                 print(f"{BOLD}Turn {turn}:{RESET} {colorized}")
-            
+
     def _colorize_move(self, move: str) -> str:
         """Apply colorization to a single ``D<id>-<dest>`` move.
 

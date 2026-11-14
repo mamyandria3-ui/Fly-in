@@ -46,7 +46,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--map",
         type=Path,
-        default= "maps/easy/01_linear_path.txt",
+        default="maps/easy/01_linear_path.txt",
         help="Path to the map file to simulate"
     )
     parser.add_argument(
@@ -86,7 +86,7 @@ def main(args: argparse.Namespace) -> None:
     pathfinder = Pathfinder(network)
     simulation = Simulation(network, pathfinder)
     output = simulation.run()
-    
+
     print()
     for line in output:
         print(line)

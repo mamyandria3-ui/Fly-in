@@ -136,8 +136,7 @@ class Parser:
         if nb_int > 5000:
             raise ParseError(line_num,
                              f"nb_drones is unreasonably high {nb_int}, "
-                             f"maximum allowed is 100 000 to prevent memory crashes."
-            )
+                             f"maximum is 100 000 to prevent memory crashes")
 
         self.network.nb_drones = nb_int
         self.nb_drones_set = True
@@ -316,9 +315,9 @@ class Parser:
         """
         if not metadata_str:
             return {}
-        
+
         if not metadata_str.startswith("[") or not metadata_str.endswith("]"):
-            raise ParseError(line_num, f"Malformed metadata: {metadata_str}") 
+            raise ParseError(line_num, f"Malformed metadata: {metadata_str}")
 
         metadata = metadata_str.strip('[]').split()
         result = {}

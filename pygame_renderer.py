@@ -8,7 +8,6 @@ pausing, speed adjustment, and replay, and displays a HUD and a legend.
 """
 
 import os
-os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 import pygame
 import sys
 import math
@@ -16,6 +15,7 @@ from network import Network
 from zone import Zone
 
 
+os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 COLOR_MAP: dict[str, tuple[int, int, int]] = {
     "black": (0, 0, 0),
     "red": (255, 0, 0),
@@ -214,10 +214,13 @@ class PygameRenderer:
                             if event.key == pygame.K_r:
                                 restart = True
                                 break
-                            if event.unicode == '+' or event.key == pygame.K_KP_PLUS:
+                            if (event.unicode == '+'
+                                    or event.key == pygame.K_KP_PLUS):
                                 speed_multiplier = min(speed_multiplier * 2, 8)
-                            if event.unicode == '-' or event.key == pygame.K_KP_MINUS:
-                                speed_multiplier = max(speed_multiplier // 2, 1)
+                            if (event.unicode == '-'
+                                    or event.key == pygame.K_KP_MINUS):
+                                speed_multiplier = max(
+                                    speed_multiplier // 2, 1)
 
                     if restart:
                         break
@@ -251,24 +254,30 @@ class PygameRenderer:
                         curr_y = int(start_px[1] * (1 - t) + end_px[1] * t)
                         current_pixels[drone_id] = (curr_x, curr_y, angle)
 
-                    for drone_id, (pos_str, last_angle) in drone_states.items():
+                    for drone_id, (pos_str, last_angle) in (
+                            drone_states.items()):
                         if drone_id not in moving_drone_ids:
                             px, py = self._get_dest_pixel_pos(pos_str)
                             current_pixels[drone_id] = (px, py, last_angle)
 
-                    goal_px = self._get_dest_pixel_pos(self.network.end_hub_name)
+                    goal_px = self._get_dest_pixel_pos(
+                        self.network.end_hub_name)
                     delivered_count = 0
                     for d_id, (cx, cy, _) in current_pixels.items():
-                        dist_sq = (cx - goal_px[0]) ** 2 + (cy - goal_px[1]) ** 2
+                        dist_sq = (
+                            (cx - goal_px[0]) ** 2
+                            + (cy - goal_px[1]) ** 2)
                         if dist_sq < 100:
                             delivered_count += 1
 
                     self._draw_drones(screen, current_pixels)
 
                     hud_status = "PAUSED" if is_paused else f"Turn: {turn_num}"
-                    self._draw_hud(
-                        screen, hud_status, delivered_count, self.network.nb_drones, speed_multiplier
-                    )
+                    self._draw_hud(screen,
+                                   hud_status,
+                                   delivered_count,
+                                   self.network.nb_drones,
+                                   speed_multiplier)
 
                     pygame.display.flip()
                     clock.tick(60)
@@ -304,10 +313,12 @@ class PygameRenderer:
                 screen.fill(BG)
                 self._draw_graph(screen)
                 self._draw_legend(screen)
-                
-                self._draw_hud(
-                    screen, f"Turn: {len(output)}", self.network.nb_drones, self.network.nb_drones, speed_multiplier
-                )
+
+                self._draw_hud(screen,
+                               f"Turn: {len(output)}",
+                               self.network.nb_drones,
+                               self.network.nb_drones,
+                               speed_multiplier)
 
                 font = pygame.font.SysFont(None, 72, bold=True)
                 text = font.render("SUCCESS", True, (100, 255, 100))
@@ -340,9 +351,12 @@ class PygameRenderer:
             if restart:
                 continue
 
-    def _draw_hud(
-        self, screen: pygame.Surface, turn_status: str, delivered: int, total: int, speed: int
-    ) -> None:
+    def _draw_hud(self,
+                  screen: pygame.Surface,
+                  turn_status: str,
+                  delivered: int,
+                  total: int,
+                  speed: int) -> None:
         """Draw the top heads-up display (HUD) bar.
 
         Renders a semi-transparent bar showing the simulation title, current
@@ -363,10 +377,14 @@ class PygameRenderer:
         title_font = pygame.font.SysFont(None, 28, bold=True)
         info_font = pygame.font.SysFont(None, 22)
 
-        title_text = title_font.render("FLY-IN SIMULATION", True, (255, 255, 255))
+        title_text = title_font.render("FLY-IN SIMULATION",
+                                       True,
+                                       (255, 255, 255))
         screen.blit(title_text, (20, 15))
 
-        speed_text = info_font.render(f"Speed: {speed}x", True, (255, 200, 100))
+        speed_text = info_font.render(f"Speed: {speed}x",
+                                      True,
+                                      (255, 200, 100))
         turn_text = info_font.render(turn_status, True, (200, 200, 200))
         delivered_text = info_font.render(
             f"Delivered: {delivered} / {total}", True, (100, 255, 100)
@@ -376,7 +394,11 @@ class PygameRenderer:
         screen.blit(turn_text, (WINDOW_WIDTH - 300, 20))
         screen.blit(delivered_text, (WINDOW_WIDTH - 150, 20))
 
-        pygame.draw.line(screen, (100, 100, 100), (0, 60), (WINDOW_WIDTH, 60), 2)
+        pygame.draw.line(screen,
+                         (100, 100, 100),
+                         (0, 60),
+                         (WINDOW_WIDTH, 60),
+                         2)
 
     def _draw_legend(self, screen: pygame.Surface) -> None:
         """Draw the legend panel in the bottom-right corner.
@@ -395,7 +417,10 @@ class PygameRenderer:
         legend_surface.fill((0, 0, 0, 200))
         screen.blit(legend_surface, (start_x, start_y))
 
-        pygame.draw.rect(screen, (100, 100, 100), (start_x, start_y, 250, 160), 1)
+        pygame.draw.rect(screen,
+                         (100, 100, 100),
+                         (start_x, start_y, 250, 160),
+                         1)
 
         items = [
             ("Normal", (0, 0, 0)),
@@ -406,15 +431,22 @@ class PygameRenderer:
 
         for i, (label, color) in enumerate(items):
             y_pos = start_y + 20 + (i * 22)
-            pygame.draw.circle(screen, DEFAULT_COLOR, (start_x + 25, y_pos), 10)
+            pygame.draw.circle(screen,
+                               DEFAULT_COLOR,
+                               (start_x + 25, y_pos),
+                               10)
             pygame.draw.circle(screen, color, (start_x + 25, y_pos), 10, 3)
 
             text = font.render(label, True, (255, 255, 255))
             screen.blit(text, (start_x + 50, y_pos - 8))
 
-        controls1 = font.render("Arrows: Pan | Space: Pause", True, (150, 150, 150))
-        controls2 = font.render("+/-: Speed | R: Restart", True, (150, 150, 150))
-        
+        controls1 = font.render("Arrows: Pan | Space: Pause",
+                                True,
+                                (150, 150, 150))
+        controls2 = font.render("+/-: Speed | R: Restart",
+                                True,
+                                (150, 150, 150))
+
         screen.blit(controls1, (start_x + 15, start_y + 115))
         screen.blit(controls2, (start_x + 15, start_y + 135))
 
@@ -470,9 +502,9 @@ class PygameRenderer:
             text_rect = text.get_rect(center=pos)
             screen.blit(text, text_rect)
 
-    def _draw_drones(
-        self, screen: pygame.Surface, positions: dict[int, tuple[int, int, float]]
-    ) -> None:
+    def _draw_drones(self,
+                     screen: pygame.Surface,
+                     positions: dict[int, tuple[int, int, float]]) -> None:
         """Draw every drone as a small oriented triangle.
 
         Each drone is rendered as a triangle rotated to face its movement

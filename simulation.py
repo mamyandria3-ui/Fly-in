@@ -118,18 +118,19 @@ class Simulation:
         line_parts: list[str] = []
         self.turns += 1
 
-
         for drone in self.drones:
             if drone.is_delivered() or drone.is_in_transit():
                 continue
 
             action = self.scheduled_moves[drone.drone_id].get(self.turns)
             if action:
-                source_zone = self.network.get_zone(str(drone.current_location))
+                source_zone = self.network.get_zone(
+                        str(drone.current_location))
                 source_zone.remove_drone(drone.drone_id)
 
                 if "-" in action and action not in self.network.zones:
-                    conn = self._find_connection(str(drone.current_location), drone.path[0])
+                    conn = self._find_connection(str(drone.current_location),
+                                                 drone.path[0])
                     if conn:
                         conn.add_drone(drone.drone_id)
                         drone.start_transit(conn, turns=2)
@@ -143,7 +144,6 @@ class Simulation:
                     if action == self.network.end_hub_name:
                         drone.mark_delivered(self.turns)
                     line_parts.append(self._format_move(drone, action))
-
 
         for drone in self.drones:
             if drone.is_delivered():
@@ -249,7 +249,9 @@ class Simulation:
         reservations: dict[tuple[str, int], int] = {}
 
         for drone in self.drones:
-            paths = self.pathfinder.find_multiple_paths(start_name, end_name, k=3)
+            paths = self.pathfinder.find_multiple_paths(start_name,
+                                                        end_name,
+                                                        k=3)
             if not paths:
                 raise FlyInError(
                     f"No valid path found from {start_name} to {end_name}. "
@@ -273,7 +275,8 @@ class Simulation:
                     next_zone = self.network.get_zone(next_zone_name)
 
                     if next_zone.zone_type == "restricted":
-                        conn = self._find_connection(current_zone, next_zone_name)
+                        conn = self._find_connection(current_zone,
+                                                     next_zone_name)
                         if conn is None:
                             success = False
                             break
@@ -281,40 +284,59 @@ class Simulation:
                             enter_turn = current_turn + 1
                             arrival_turn = current_turn + 2
                             zone_key = (next_zone_name, arrival_turn)
-                            conn_key1 = (f"{conn.zone1_name}-{conn.zone2_name}", enter_turn)
-                            conn_key2 = (f"{conn.zone1_name}-{conn.zone2_name}", enter_turn + 1)
+                            conn_key1 = (
+                                f"{conn.zone1_name}-{conn.zone2_name}",
+                                enter_turn)
+                            conn_key2 = (
+                                f"{conn.zone1_name}-{conn.zone2_name}",
+                                enter_turn + 1)
 
                             res_z = temp_reservations.get(zone_key, 0)
                             res_c1 = temp_reservations.get(conn_key1, 0)
                             res_c2 = temp_reservations.get(conn_key2, 0)
 
-                            max_z = float('inf') if next_zone.zone_kind in ("start", "end") else next_zone.max_drones
+                            if next_zone.zone_kind in ("start", "end"):
+                                max_z = float('inf')
+                            else:
+                                max_z = next_zone.max_drones
+
                             max_c = conn.max_link_capacity
 
-                            if res_z < max_z and res_c1 < max_c and res_c2 < max_c:
+                            if (res_z < max_z
+                                    and res_c1 < max_c
+                                    and res_c2 < max_c):
                                 temp_reservations[zone_key] = res_z + 1
                                 temp_reservations[conn_key1] = res_c1 + 1
                                 temp_reservations[conn_key2] = res_c2 + 1
-                                temp_scheduled[enter_turn] = f"{conn.zone1_name}-{conn.zone2_name}"
+                                temp_scheduled[enter_turn] = (
+                                    f"{conn.zone1_name}-"
+                                    f"{conn.zone2_name}")
                                 current_turn = arrival_turn
                                 current_zone = next_zone_name
                                 break
                             else:
                                 current_turn += 1
                                 wait_key = (current_zone, current_turn)
-                                temp_reservations[wait_key] = temp_reservations.get(wait_key, 0) + 1
+                                temp_reservations[wait_key] = (
+                                    temp_reservations.get(wait_key, 0) + 1)
                     else:
-                        conn = self._find_connection(current_zone, next_zone_name)
+                        conn = self._find_connection(current_zone,
+                                                     next_zone_name)
                         if conn is None:
                             success = False
                             break
                         while True:
                             arrival_turn = current_turn + 1
                             zone_key = (next_zone_name, arrival_turn)
-                            conn_key = (f"{conn.zone1_name}-{conn.zone2_name}", arrival_turn)
+                            conn_key = (f"{conn.zone1_name}-{conn.zone2_name}",
+                                        arrival_turn)
                             res_z = temp_reservations.get(zone_key, 0)
                             res_c = temp_reservations.get(conn_key, 0)
-                            max_z = float('inf') if next_zone.zone_kind in ("start", "end") else next_zone.max_drones
+
+                            if next_zone.zone_kind in ("start", "end"):
+                                max_z = float('inf')
+                            else:
+                                max_z = next_zone.max_drones
                             max_c = conn.max_link_capacity
 
                             if res_z < max_z and res_c < max_c:
@@ -327,7 +349,8 @@ class Simulation:
                             else:
                                 current_turn += 1
                                 wait_key = (current_zone, current_turn)
-                                temp_reservations[wait_key] = temp_reservations.get(wait_key, 0) + 1
+                                temp_reservations[wait_key] = (
+                                    temp_reservations.get(wait_key, 0) + 1)
 
                 if success and current_turn < best_finish_turn:
                     best_finish_turn = current_turn
