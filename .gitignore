@@ -1,44 +1,31 @@
-# ─── Python ───
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
 
-# ─── Environnements virtuels ───
 .venv/
 venv/
 ENV/
 env/
 
-# ─── Outils de lint / test ───
 .mypy_cache/
 .pytest_cache/
 .flake8_cache/
 .coverage
 htmlcov/
 
-# ─── Distribution / packaging ───
-build/
-dist/
-*.egg-info/
-.eggs/
-
-# ─── IDE / éditeurs ───
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 
-# ─── Système ───
 .DS_Store
 Thumbs.db
 
-# ─── Fichiers temporaires de test ───
 test.py
 test_*.py
 !tests/**
 
-# ─── Logs ───
 *.log

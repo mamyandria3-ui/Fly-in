@@ -391,7 +391,7 @@ class Simulation:
         for drone in self.drones:
             for zone_name in drone.path_original:
                 zone = self.network.get_zone(zone_name)
-                total_cost += self.pathfinder.get_cost(zone)
+                total_cost += zone.get_movement_cost()
 
         drones_per_turn = 0.0
         if self.turns > 0:

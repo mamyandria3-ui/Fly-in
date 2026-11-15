@@ -7,7 +7,7 @@ as lines, and drones as animated triangles. The renderer supports panning,
 pausing, speed adjustment, and replay, and displays a HUD and a legend.
 """
 
-import os
+
 import pygame
 import sys
 import math
@@ -15,7 +15,6 @@ from network import Network
 from zone import Zone
 
 
-os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 COLOR_MAP: dict[str, tuple[int, int, int]] = {
     "black": (0, 0, 0),
     "red": (255, 0, 0),
