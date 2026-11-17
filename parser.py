@@ -122,7 +122,7 @@ class Parser:
         if self.nb_drones_set:
             raise ParseError(line_num, "Duplicate nb_drones definition")
 
-        nb = line.split(":")[1].strip()
+        nb = line.split(":", 1)[1].strip()
         try:
             nb_int = int(nb)
         except ValueError:
@@ -136,7 +136,7 @@ class Parser:
         if nb_int > 5000:
             raise ParseError(line_num,
                              f"nb_drones is unreasonably high {nb_int}, "
-                             f"maximum is 100 000 to prevent memory crashes")
+                             f"maximum is 5 000 to prevent memory crashes")
 
         self.network.nb_drones = nb_int
         self.nb_drones_set = True
@@ -172,6 +172,10 @@ class Parser:
         if len(tokens) != 3:
             raise ParseError(line_num, f"Invalid zone format: '{core}'")
         name, x_str, y_str = tokens
+
+        if '-' in name:
+            raise ParseError(line_num,
+                             f"Invalid zone {name}: dashes are forbidden")
 
         try:
             x = int(x_str)
@@ -249,7 +253,7 @@ class Parser:
                 check fails.
             FlyInError: If either of the referenced zones does not exist.
         """
-        connection = line.split(":")[1]
+        connection = line.split(":", 1)[1]
         if "[" in connection:
             parts = connection.split("[", 1)
             core = parts[0].strip()
@@ -264,9 +268,9 @@ class Parser:
         zone1, zone2 = parts_connection
 
         if zone1 not in self.network.zones:
-            raise FlyInError(f"Zone '{zone1}' not found (line {line_num})")
+            raise ParseError(f"Zone '{zone1}' not found (line {line_num})")
         if zone2 not in self.network.zones:
-            raise FlyInError(f"Zone '{zone2}' not found (line {line_num})")
+            raise ParseError(f"Zone '{zone2}' not found (line {line_num})")
 
         pair = (min(zone1, zone2), max(zone1, zone2))
         if pair in self.seen_connections:
