@@ -28,7 +28,7 @@ venv: $(VENV)
 
 install: $(VENV)
 	@if command -v uv >/dev/null 2>&1; then \
-		uv pip install -r requirements.txt; \
+		uv pip install --python $(VENV)/bin/python -r requirements.txt; \
 	else \
 		$(VENV)/bin/pip install -r requirements.txt; \
 	fi
@@ -49,8 +49,8 @@ clean:
 	@printf "$(GREEN) Caches and virtual environnement removed.$(RESET)\n"
 
 lint:
-	@flake8 . --exclude="$(FLAKE8_EXCLUDE)"
-	@mypy . $(MYPY_FLAG) --exclude="$(MYPY_EXCLUDE)"
+	@$(VENV)/bin/flake8 . --exclude="$(FLAKE8_EXCLUDE)"	
+	@$(VENV)/bin/mypy . $(MYPY_FLAG) --exclude="$(MYPY_EXCLUDE)"
 	@printf "$(GREEN) Lint passed.$(RESET)\n"
 
 lint-strict:
