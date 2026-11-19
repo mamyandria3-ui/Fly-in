@@ -36,7 +36,6 @@ COLOR_MAP: dict[str, tuple[int, int, int]] = {
 WINDOW_WIDTH = 800
 WINDOW_HEIGHT = 600
 SCALE = 150
-PADDING = 100
 
 BG = (30, 30, 30)
 LINE = (100, 100, 100)
