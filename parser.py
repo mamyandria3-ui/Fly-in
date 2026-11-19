@@ -268,9 +268,9 @@ class Parser:
         zone1, zone2 = parts_connection
 
         if zone1 not in self.network.zones:
-            raise ParseError(f"Zone '{zone1}' not found (line {line_num})")
+            raise ParseError(line_num, f"Zone {zone1} not found")
         if zone2 not in self.network.zones:
-            raise ParseError(f"Zone '{zone2}' not found (line {line_num})")
+            raise ParseError(line_num, f"Zone {zone2} not found")
 
         pair = (min(zone1, zone2), max(zone1, zone2))
         if pair in self.seen_connections:

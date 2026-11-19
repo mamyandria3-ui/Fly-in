@@ -75,6 +75,7 @@ class TerminalRenderer:
                 Each string may be empty or contain several space-separated
                 moves.
         """
+        zones_states = self._replay_zone_states(output)
         for turn, line in enumerate(output, start=1):
             if not line:
                 print(f"{BOLD}Turn {turn}:{RESET} {YELLOW} "
@@ -84,6 +85,8 @@ class TerminalRenderer:
                     self._colorize_move(m) for m in line.split()
                 )
                 print(f"{BOLD}Turn {turn}:{RESET} {colorized}")
+
+            self._print_zone_states(zones_states[turn - 1])
 
     def _colorize_move(self, move: str) -> str:
         """Apply colorization to a single ``D<id>-<dest>`` move.
@@ -155,3 +158,65 @@ class TerminalRenderer:
         if zone.zone_type == "blocked":
             return COLOR_MAP["red"]
         return COLOR_MAP["blue"]
+
+    def _replay_zone_states(self,
+                            output: list[str]) -> list[dict[str, int]]:
+        """Reconstruct zone occupancy at the end of each turn.
+
+        Starts from the initial state (all drones in the start hub) and
+        applies the moves of each turn. Returns a list where element ``i``
+        is the zone occupancy after turn ``i + 1``.
+
+        A drone in transit on a connection does **not** count as being in any
+        zone. Only drones whose current location is a zone name are counted.
+
+        Args:
+            output: The list of per-turn strings produced by the simulation.
+
+        Returns:
+            A list of dicts mapping zone names to the number of drones
+            inside them after each turn.
+        """
+        drone_pos: dict[int, str] = {
+            i: self.network.start_hub_name
+            for i in range(1, self.network.nb_drones + 1)
+        }
+
+        states: list[dict[str, int]] = []
+        for line in output:
+            if line:
+                for move in line.split():
+                    parts = move.split("-", 1)
+                    drone_id = int(parts[0][1:])
+                    dest = parts[1]
+                    drone_pos[drone_id] = dest
+
+            counts: dict[str, int] = {
+                name: 0 for name in self.network.zones
+            }
+            for pos in drone_pos.values():
+                if pos in self.network.zones:
+                    counts[pos] += 1
+            states.append(counts)
+
+        return states
+
+    def _print_zone_states(self, counts: dict[str, int]) -> None:
+        """Print the current occupancy of every zone on one line.
+
+        For each zone, prints ``ZoneName(current/max)`` where ``current`` is
+        the number of drones currently inside and ``max`` is the zone's
+        capacity (``∞`` for start and end hubs). The zone name is colored
+        with the same color as in the move display, for visual consistency.
+        """
+        parts: list[str] = []
+        for zone_name in self.network.zones:
+            zone = self.network.get_zone(zone_name)
+            count = counts.get(zone_name, 0)
+            if zone.zone_kind in ("start", "end"):
+                max_str = 'inf'
+            else:
+                max_str = str(zone.max_drones)
+            color = self._color_for(zone_name)
+            parts.append(f"{color}{zone_name}{RESET}({count}/{max_str})")
+        print(f"  {BOLD}Zones:{RESET} {' '.join(parts)}")
