@@ -8,11 +8,13 @@ pausing, speed adjustment, and replay, and displays a HUD and a legend.
 """
 
 
-import pygame
 import sys
 import math
 from network import Network
 from zone import Zone
+import os
+os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
+import pygame  # noqa: E402
 
 
 COLOR_MAP: dict[str, tuple[int, int, int]] = {

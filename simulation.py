@@ -56,11 +56,6 @@ class Simulation:
                 hub (the graph is disconnected).
         """
         self.network = network
-        if 100 <= self.network.nb_drones < 1000:
-            print(
-                f"WARNING: {self.network.nb_drones} drones is a lot, "
-                f"simulation with pygame may be slow."
-            )
         self.pathfinder = pathfinder
         self.turns: int = 0
         self.output: list[str] = []

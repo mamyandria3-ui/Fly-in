@@ -28,7 +28,7 @@ venv: $(VENV)
 
 install: $(VENV)
 	@if command -v uv >/dev/null 2>&1; then \
-		uv pip install --python $(VENV)/bin/python -r requirements.txt; \
+		uv pip install --python $(VENV)/bin/python --link-mode=copy -r requirements.txt; \
 	else \
 		$(VENV)/bin/pip install -r requirements.txt; \
 	fi
@@ -36,11 +36,11 @@ install: $(VENV)
 
 run: install
 	@printf "$(GREEN) Run the routing...$(RESET)\n"
-	@$(PYTHON) main.py --map $(MAP) $(FLAGS)
+	@$(PYTHON) main.py --map $(MAP) $(FLAGS) || true
 
 debug: install
 	@printf "$(GREEN) Starting debugger...$(RESET)\n"
-	@PYTHONPATH=. $(PYTHON) -m pdb main.py --map $(MAP) $(FLAGS)
+	@PYTHONPATH=. $(PYTHON) -m pdb main.py --map $(MAP) $(FLAGS) || true
 
 clean:
 	@find . -type d -name "__pycache__" -prune -exec rm -rf {} +

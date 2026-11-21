@@ -35,6 +35,7 @@ class Parser:
         self.network: Network = Network()
         self.seen_connections: set[tuple[str, str]] = set()
         self.nb_drones_set: bool = False
+        self.seen_coords: dict[tuple[int, int], str] = {}
 
     def parse_file(self, filepath: str) -> Network:
         """Parse the given map description file.
@@ -133,11 +134,6 @@ class Parser:
             raise ParseError(line_num,
                              f"nb_drones must be positive, got {nb_int}.")
 
-        if nb_int > 5000:
-            raise ParseError(line_num,
-                             f"nb_drones is unreasonably high {nb_int}, "
-                             f"maximum is 5 000 to prevent memory crashes")
-
         self.network.nb_drones = nb_int
         self.nb_drones_set = True
 
@@ -183,7 +179,16 @@ class Parser:
         except ValueError:
             raise ParseError(line_num, f"Invalid coordinates {x_str} {y_str}")
 
+        if (x, y) in self.seen_coords:
+            other = self.seen_coords[(x, y)]
+            raise ParseError(line_num,
+                             f"Coordinates {x, y} already used by {other}")
+
         data = self._parse_metadata(meta, line_num)
+        self._validate_metadata_key(data,
+                                    {"zone", "color", "max_drones"},
+                                    line_num,
+                                    "zone")
         zone_type = data.get("zone", "normal")
         color = data.get("color", "none")
         max_drones_str = data.get("max_drones", "1")
@@ -220,6 +225,7 @@ class Parser:
             zone_kind=kind,
         )
         self.network.add_zone(zone)
+        self.seen_coords[(x, y)] = name
 
         if kind == "start":
             if self.network.start_hub_name:
@@ -262,7 +268,7 @@ class Parser:
             core = connection.strip()
             meta = ""
 
-        parts_connection = core.split("-")
+        parts_connection = [p.strip() for p in core.split("-")]
         if len(parts_connection) != 2:
             raise ParseError(line_num, f"Invalid connection format: {core}")
         zone1, zone2 = parts_connection
@@ -278,6 +284,10 @@ class Parser:
         self.seen_connections.add(pair)
 
         data = self._parse_metadata(meta, line_num)
+        self._validate_metadata_key(data,
+                                    {"max_link_capacity"},
+                                    line_num,
+                                    "connection")
         raw_capacity = data.get("max_link_capacity", "1")
 
         try:
@@ -299,6 +309,27 @@ class Parser:
         )
 
         self.network.add_connection(new_connect)
+
+    def _validate_metadata_key(self,
+                               data: dict[str, str],
+                               allowed: set[str],
+                               line_num: int,
+                               context: str) -> None:
+        """Validate that every metadata key is allowed in the given context.
+
+        Args:
+            data: Metadata dictionary parsed from the line.
+            allowed: set of valid keys for this context.
+            line_num: line number in the input file
+            context: human-readable context ("zone" or "connection"),
+
+        Raises:
+            ParseError: if a key is not in 'allowed',
+        """
+        for key in data:
+            if key not in allowed:
+                raise ParseError(line_num,
+                                 f"Unknown {context} metadata key '{key}'")
 
     def _parse_metadata(self,
                         metadata_str: str, line_num: int) -> dict[str, str]:
@@ -331,5 +362,7 @@ class Parser:
             if '=' not in token:
                 raise ParseError(line_num, f"Invalid metadata: {token}")
             key, value = token.split('=', 1)
+            if key in result:
+                raise ParseError(line_num, f"Duplicate metadata: {key}")
             result[key] = value
         return result

@@ -107,9 +107,14 @@ def main(args: argparse.Namespace) -> None:
             print(f" {formatted_key}: {formatted_val}")
         print()
     if args.pygame:
-        if network.nb_drones >= 1000:
+        if network.nb_drones > 500:
             print("\nToo many drones for Pygame !")
             print("Please use terminal output to prevent freezing.\n")
+        elif network.nb_drones > 100:
+            print(f"Warning: {network.nb_drones} "
+                  f"drones may be slow in Pygame.")
+            game = PygameRenderer(network)
+            game.display(output)
         else:
             game = PygameRenderer(network)
             game.display(output)
