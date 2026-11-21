@@ -50,7 +50,7 @@ def parse_args() -> argparse.Namespace:
         help="Path to the map file to simulate"
     )
     parser.add_argument(
-        "--visual",
+        "--terminal",
         action="store_true",
         help="Display terminal output per turn"
     )
@@ -91,7 +91,7 @@ def main(args: argparse.Namespace) -> None:
     for line in output:
         print(line)
 
-    if args.visual:
+    if args.terminal:
         print(f"\n{BOLD}{CYAN}--- Terminal visualisation ---{RESET}:\n")
         terminal = TerminalRenderer(network)
         terminal.display(output)
