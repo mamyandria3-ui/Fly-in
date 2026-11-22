@@ -33,6 +33,10 @@ COLOR_MAP: dict[str, tuple[int, int, int]] = {
     "brown": (165, 42, 42),
     "lime": (50, 205, 50),
     "gold": (255, 215, 0),
+    "marron": (128, 0, 0),
+    "darkred": (139, 0, 0),
+    "violet": (238, 130, 238),
+    "crimson": (220, 20, 60),
 }
 
 WINDOW_WIDTH = 800

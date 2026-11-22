@@ -7,6 +7,7 @@ when no color is set). It also exposes the ANSI escape-code tables used for
 coloring.
 """
 
+import textwrap
 from network import Network
 from zone import Zone
 
@@ -14,6 +15,8 @@ from zone import Zone
 RESET = "\033[0m"
 BOLD = "\033[1m"
 YELLOW = "\033[33m"
+GREEN = "\033[32m"
+RED = "\033[31m"
 
 COLOR_MAP: dict[str, str] = {
     "black": "\033[30m",
@@ -78,15 +81,17 @@ class TerminalRenderer:
         zones_states = self._replay_zone_states(output)
         for turn, line in enumerate(output, start=1):
             if not line:
-                print(f"{BOLD}Turn {turn}:{RESET} {YELLOW} "
+                print(f"{RED}Turn {turn}:{RESET} {YELLOW} "
                       f"(no movement){RESET}")
             else:
                 colorized = " ".join(
                     self._colorize_move(m) for m in line.split()
                 )
-                print(f"{BOLD}Turn {turn}:{RESET} {colorized}")
-
+                print(f"{RED}Turn {turn}:{RESET} {colorized}")
+            
+            print()
             self._print_zone_states(zones_states[turn - 1])
+            print()
 
     def _colorize_move(self, move: str) -> str:
         """Apply colorization to a single ``D<id>-<dest>`` move.
@@ -217,6 +222,9 @@ class TerminalRenderer:
                 max_str = 'inf'
             else:
                 max_str = str(zone.max_drones)
-            color = self._color_for(zone_name)
-            parts.append(f"{color}{zone_name}{RESET}({count}/{max_str})")
-        print(f"  {BOLD}Zones:{RESET} {' '.join(parts)}")
+            parts.append(f"{zone_name}{YELLOW}({count}/{max_str}){RESET}")
+        text = f"{GREEN}Zones:{RESET} " + " ".join(parts)
+        for line in textwrap.wrap(text,
+                                  width=100,
+                                  subsequent_indent="       "):
+            print(f"{line}")
