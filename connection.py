@@ -87,16 +87,4 @@ class Connection(BaseModel):
         raise ValueError(
                 f"Current zone {current_zone} not in connection "
                 f"{self.zone1_name}-{self.zone2_name}"
-        )
-
-    def connects(self, zone_name: str) -> bool:
-        """Return whether the connection is attached to the given zone.
-
-        Args:
-            zone_name: Name of the zone to test.
-
-        Returns:
-            ``True`` if the zone is one of the two zones of the connection,
-            ``False`` otherwise.
-        """
-        return zone_name in (self.zone1_name, self.zone2_name)
+        ) 
