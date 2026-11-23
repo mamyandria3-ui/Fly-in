@@ -3,17 +3,19 @@
 This module defines the :class:`PygameRenderer` class, which replays a
 simulation output as an animated graph inside a Pygame window. Zones are
 drawn as colored circles (with borders reflecting their type), connections
-as lines, and drones as animated triangles. The renderer supports panning,
+as lines, and drones as numbered circles. The renderer supports panning,
 pausing, speed adjustment, and replay, and displays a HUD and a legend.
 """
 
-
+import os
 import sys
 import math
+
 from network import Network
 from zone import Zone
-import os
+
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
+
 import pygame  # noqa: E402
 
 
@@ -33,15 +35,16 @@ COLOR_MAP: dict[str, tuple[int, int, int]] = {
     "brown": (165, 42, 42),
     "lime": (50, 205, 50),
     "gold": (255, 215, 0),
-    "marron": (128, 0, 0),
+    "maroon": (128, 0, 0),
     "darkred": (139, 0, 0),
     "violet": (238, 130, 238),
     "crimson": (220, 20, 60),
 }
 
-WINDOW_WIDTH = 800
-WINDOW_HEIGHT = 600
+WINDOW_WIDTH = 1280
+WINDOW_HEIGHT = 720
 SCALE = 150
+PADDING = 100
 
 BG = (30, 30, 30)
 LINE = (100, 100, 100)
@@ -53,6 +56,9 @@ DRONE_COLOR = [
     (255, 0, 255),
 ]
 DEFAULT_COLOR = (200, 200, 200)
+
+DRONE_RADIUS = 8
+STAGGER_STEP = 16
 
 
 class PygameRenderer:
@@ -191,16 +197,14 @@ class PygameRenderer:
                         dest = parts[1]
                         moves.append((drone_id, dest))
 
-                animations = []
+                animations: list[tuple[int, str, str, float]] = []
                 for drone_id, dest in moves:
                     start_str, _ = drone_states[drone_id]
                     start_px = self._get_dest_pixel_pos(start_str)
                     end_px = self._get_dest_pixel_pos(dest)
-
                     dx = end_px[0] - start_px[0]
                     dy = end_px[1] - start_px[1]
                     angle = math.atan2(dy, dx)
-
                     animations.append((drone_id, start_str, dest, angle))
 
                 f = 0
@@ -459,7 +463,8 @@ class PygameRenderer:
 
         Connections are drawn as lines between zone centers. Zones are drawn
         as filled circles whose fill color comes from the zone's ``color``
-        attribute when set, or a kind-based default otherwise. A border is
+        attribute when set, or a kind-based default otherwise. Zones declaring
+        ``color=rainbow`` are rendered as a static rainbow wheel. A border is
         drawn around each zone based on its type (yellow for restricted, cyan
         for priority, red for blocked). The zone name is rendered inside each
         circle, with a text color chosen for readability based on luminance.
@@ -478,6 +483,14 @@ class PygameRenderer:
 
         for zone in self.network.zones.values():
             pos = self._get_pixel_pos(zone)
+
+            if zone.color == "rainbow":
+                self._draw_rainbow_zone(screen, pos)
+                text = font.render(zone.name, True, (0, 0, 0))
+                text_rect = text.get_rect(center=pos)
+                screen.blit(text, text_rect)
+                continue
+
             if zone.color and zone.color != "none":
                 color = COLOR_MAP.get(zone.color.lower(), DEFAULT_COLOR)
             else:
@@ -506,40 +519,67 @@ class PygameRenderer:
             text_rect = text.get_rect(center=pos)
             screen.blit(text, text_rect)
 
+    def _draw_rainbow_zone(self,
+                           screen: pygame.Surface,
+                           pos: tuple[int, int],
+                           radius: int = 45) -> None:
+        """Draw a zone as a static rainbow wheel.
+
+        The circle is split into six 60-degree wedges, each filled with a
+        different saturated hue. A black border is drawn on top to keep the
+        zone readable against the background.
+
+        Args:
+            screen: The Pygame surface to draw onto.
+            pos: Center of the zone in pixel coordinates.
+            radius: Radius of the zone in pixels.
+        """
+        hues = [0, 60, 120, 180, 240, 300]
+        for i, hue in enumerate(hues):
+            color = pygame.Color(0)
+            color.hsva = (hue, 100, 100, 100)
+            start = math.radians(i * 60 - 90)
+            end = math.radians((i + 1) * 60 - 90)
+            points = [pos]
+            for step in range(7):
+                a = start + (end - start) * step / 6
+                points.append((
+                    pos[0] + radius * math.cos(a),
+                    pos[1] + radius * math.sin(a),
+                ))
+            pygame.draw.polygon(screen, color, points)
+        pygame.draw.circle(screen, (0, 0, 0), pos, radius, 2)
+
     def _draw_drones(self,
                      screen: pygame.Surface,
                      positions: dict[int, tuple[int, int, float]]) -> None:
-        """Draw every drone as a small oriented triangle.
+        """Draw every drone as a small numbered circle.
 
-        Each drone is rendered as a triangle rotated to face its movement
-        direction. A small perpendicular stagger is applied based on the
-        drone id so that drones sharing the same position remain visually
-        distinguishable.
+        Each drone is rendered as a colored circle with its identifier
+        printed inside. A stagger along the movement direction (based on the
+        drone id) keeps drones visually separated while they travel along the
+        same path or in the same direction. Lower ids are placed ahead, so
+        drone 1 leads the formation.
 
         Args:
             screen: The Pygame surface to draw onto.
             positions: Mapping from drone id to a ``(x, y, angle)`` tuple,
                 where ``x`` and ``y`` are pixel coordinates and ``angle`` is
-                the orientation in radians.
+                the movement direction in radians.
         """
+        font = pygame.font.SysFont(None, 16, bold=True)
+
         for drone_id, (px, py, angle) in positions.items():
             color = DRONE_COLOR[drone_id % len(DRONE_COLOR)]
 
-            stagger = ((drone_id - 1) % 5 - 2) * 10
-
+            stagger = (2 - (drone_id - 1) % 5) * STAGGER_STEP
             px += int(math.cos(angle) * stagger)
             py += int(math.sin(angle) * stagger)
 
-            base_points = [
-                pygame.math.Vector2(10, 0),
-                pygame.math.Vector2(-8, 7),
-                pygame.math.Vector2(-8, -7),
-            ]
+            pygame.draw.circle(screen, color, (px, py), DRONE_RADIUS)
+            pygame.draw.circle(screen, (0, 0, 0), (px, py),
+                               DRONE_RADIUS, 2)
 
-            rotated_points = []
-            for p in base_points:
-                p_rotated = p.rotate_rad(angle)
-                rotated_points.append((px + p_rotated.x, py + p_rotated.y))
-
-            pygame.draw.polygon(screen, color, rotated_points)
-            pygame.draw.polygon(screen, (0, 0, 0), rotated_points, 1)
+            text = font.render(str(drone_id), True, (0, 0, 0))
+            text_rect = text.get_rect(center=(px, py))
+            screen.blit(text, text_rect)

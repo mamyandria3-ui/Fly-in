@@ -7,7 +7,6 @@ when no color is set). It also exposes the ANSI escape-code tables used for
 coloring.
 """
 
-import textwrap
 from network import Network
 from zone import Zone
 
@@ -15,8 +14,6 @@ from zone import Zone
 RESET = "\033[0m"
 BOLD = "\033[1m"
 YELLOW = "\033[33m"
-GREEN = "\033[32m"
-RED = "\033[31m"
 
 COLOR_MAP: dict[str, str] = {
     "black": "\033[30m",
@@ -42,6 +39,15 @@ COLOR_MAP: dict[str, str] = {
 
 DEFAULT_COLOR = "\033[37m"
 CONNECTION_COLOR = "\033[35m"
+
+RAINBOW_PALETTE = [
+    "\033[31m",
+    "\033[33m",
+    "\033[32m",
+    "\033[36m",
+    "\033[34m",
+    "\033[35m",
+]
 
 
 class TerminalRenderer:
@@ -71,7 +77,8 @@ class TerminalRenderer:
 
         Each element of ``output`` is printed on its own line, prefixed with
         a bold turn header. Moves are colorized, and empty turn lines are
-        rendered with a ``(no movement)`` hint in yellow.
+        rendered with a ``(no movement)`` hint in yellow. After each turn,
+        the current occupancy of every zone is printed.
 
         Args:
             output: The list of per-turn strings produced by the simulation.
@@ -81,23 +88,22 @@ class TerminalRenderer:
         zones_states = self._replay_zone_states(output)
         for turn, line in enumerate(output, start=1):
             if not line:
-                print(f"{RED}Turn {turn}:{RESET} {YELLOW} "
+                print(f"{BOLD}Turn {turn}:{RESET} {YELLOW} "
                       f"(no movement){RESET}")
             else:
                 colorized = " ".join(
                     self._colorize_move(m) for m in line.split()
                 )
-                print(f"{RED}Turn {turn}:{RESET} {colorized}")
-            
-            print()
+                print(f"{BOLD}Turn {turn}:{RESET} {colorized}")
+
             self._print_zone_states(zones_states[turn - 1])
-            print()
 
     def _colorize_move(self, move: str) -> str:
         """Apply colorization to a single ``D<id>-<dest>`` move.
 
         The drone identifier is bold, and the destination is colored based on
-        :meth:`_color_for`.
+        :meth:`_color_for`. A destination whose zone declares
+        ``color=rainbow`` is rendered with a cycling rainbow effect.
 
         Args:
             move: A move string of the form ``"D<drone_id>-<dest>"``.
@@ -109,8 +115,34 @@ class TerminalRenderer:
         drone_id = parts[0]
         dest = parts[1]
 
+        if dest in self.network.zones:
+            zone = self.network.get_zone(dest)
+            if zone.color == "rainbow":
+                return (
+                    f"{BOLD}{drone_id}{RESET}-"
+                    f"{self._rainbow_text(dest)}"
+                )
+
         color = self._color_for(dest)
         return f"{BOLD}{drone_id}{RESET}-{color}{dest}{RESET}"
+
+    def _rainbow_text(self, text: str) -> str:
+        """Render text with a cycling rainbow color per character.
+
+        Each character is wrapped in a different ANSI color, cycling through
+        six saturated hues.
+
+        Args:
+            text: The text to render in rainbow colors.
+
+        Returns:
+            The input text with ANSI color codes between characters, ending
+            with a reset code.
+        """
+        return "".join(
+            RAINBOW_PALETTE[i % len(RAINBOW_PALETTE)] + char
+            for i, char in enumerate(text)
+        ) + RESET
 
     def _color_for(self, dest: str) -> str:
         """Return the ANSI color code to use for a given destination.
@@ -207,24 +239,27 @@ class TerminalRenderer:
         return states
 
     def _print_zone_states(self, counts: dict[str, int]) -> None:
-        """Print the current occupancy of every zone on one line.
+        """Print the occupancy of every zone on one line.
 
         For each zone, prints ``ZoneName(current/max)`` where ``current`` is
-        the number of drones currently inside and ``max`` is the zone's
+        taken from the reconstructed occupancy map and ``max`` is the zone's
         capacity (``∞`` for start and end hubs). The zone name is colored
-        with the same color as in the move display, for visual consistency.
+        with the same color as in the move display.
+
+        Args:
+            counts: Mapping from zone name to the number of drones inside it
+                at the current turn.
         """
         parts: list[str] = []
-        for zone_name in self.network.zones:
+        for zone_name in sorted(self.network.zones):
             zone = self.network.get_zone(zone_name)
             count = counts.get(zone_name, 0)
             if zone.zone_kind in ("start", "end"):
-                max_str = 'inf'
+                max_str = "∞"
             else:
                 max_str = str(zone.max_drones)
-            parts.append(f"{zone_name}{YELLOW}({count}/{max_str}){RESET}")
-        text = f"{GREEN}Zones:{RESET} " + " ".join(parts)
-        for line in textwrap.wrap(text,
-                                  width=100,
-                                  subsequent_indent="       "):
-            print(f"{line}")
+            color = self._color_for(zone_name)
+            parts.append(
+                f"{color}{zone_name}{RESET}({count}/{max_str})"
+            )
+        print(f"  {BOLD}Zones:{RESET} {' '.join(parts)}")
