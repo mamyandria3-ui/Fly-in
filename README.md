@@ -16,26 +16,6 @@ The project explores:
 - **Multi-path distribution** to maximize throughput.
 - **Visual feedback** through both ANSI-colored terminal output and an animated Pygame interface.
 
-### Project structure
-
-```
-├── Makefile
-├── README.md
-├── requirements.txt
-├── main.py                 # CLI entry point
-├── parser.py               # Map file parser
-├── network.py              # Graph model (zones + connections)
-├── zone.py                 # Zone model
-├── connection.py           # Connection model
-├── drone.py                # Drone model
-├── pathfinder.py           # Dijkstra-based multi-path finder
-├── simulation.py           # Reservation-based scheduler + engine
-├── terminal_renderer.py    # ANSI-colored terminal output
-├── pygame_renderer.py      # Interactive Pygame animation
-├── errors.py               # Custom exceptions
-└── maps/                   # Provided test maps
-```
-
 ## Instructions
 
 ### Requirements
@@ -79,13 +59,13 @@ Run the simulator on a map file:
 ```bash
 make run                                  # default map
 make run MAP=maps/medium/02_fork.txt      # custom map
-make run MAP=maps/medium/02_fork.txt FLAGS="--visual --metrics"   # custom map + flags
+make run MAP=maps/medium/02_fork.txt FLAGS="--terminal --metrics"   # custom map + flags
 ```
 
 Or directly:
 
 ```bash
-python3 main.py --map <path_to_map> --visual --pygame --metrics
+python3 main.py --map <path_to_map> --terminal --pygame --metrics
 ```
 
 Running make run or python3 main.py without any argument uses the default map maps/easy/01_linear_path.txt and prints only the raw simulation output (one line per turn) to standard output. No visualization, no metrics, no Pygame window is opened unless the corresponding flag (--visual, --pygame, --metrics) are explicitly passed.
@@ -313,7 +293,41 @@ until the next turn, producing spurious waits. The two-pass structure (first: st
 
 **Why `max_turns = max(500, nb_drones × 50)`?**
 
-A hard turn cap converts a hypothetical scheduling bug (deadlock, infinite loop) into an immediate, clear `RuntimeError` instead of a silent hang. The `max_turns` guard (`max(500, nb_drones * 50)`) protects the user against pathological maps where the scheduler could loop forever, turning a potential infinite loop into a clear, immediate error.
+A hard turn cap converts a hypothetical scheduling bug (deadlock, infinite loop)
+into an immediate, clear `RuntimeError` instead of a silent hang. The `max_turns` guard (`max(500, nb_drones * 50)`) protects the user against pathological maps where the scheduler could loop forever, turning a potential infinite loop into a clear, immediate error.
+
+### Complexity summary
+
+| Phase | Time complexity | Space |
+|-------|-----------------|-------|
+| Parsing | O(L) with L = lines | O(V + E) |
+| Dijkstra (one path) | O((V + E) log V) | O(V + E) |
+| Multiple paths | O(k · (V + E) log V) | O(k · V) |
+| Planning (all drones) | O(D · k · V) | O(D · V) |
+| Execution | O(T · D) | O(D) |
+
+Where:
+
+- L = number of lines in the map file.
+- V = number of zones.
+- E = number of connections.
+- D = number of drones.
+- k = number of candidate paths per drone.
+- T = number of simulation turns.
+
+**Phase explanations:**
+
+- Parsing: Processes the map file line by line to build the network. 
+- Dijkstra: Finds the shortest path by exploring zones and connections.
+- Multiple paths: Repeats Dijkstra to generate alternative paths.
+- Planning: Evaluates candidate paths for each drone while checking reservations and capacities.
+- Execution: Processes drone movements turn by turn until the simulation is complete.
+
+### Caching
+
+- Adjacency is computed once at load time (`adjacency_list`), so neighbor lookups are **O(1)**.
+- The list of candidate paths per drone is computed once and reused across all scheduling attempts.
+- Reservation tables are copied only when trying a candidate path, so the committed state is never mutated during exploration.
 
 ### Error Handling & Edge Cases
 
@@ -420,23 +434,23 @@ summarized below.
 | Map | Drones | Target | Result |
 |-----|:------:|:------:|:------:|
 | `easy/01_linear_path.txt` | 2 | ≤ 6 | **4** |
-| `easy/02_fork.txt` | 4 | ≤ 8 | **5** |
-| `easy/03_basic_capacity.txt` | 4 | ≤ 6 | **6** |
+| `easy/02_fork.txt` | 4 | ≤ 8 | **4** |
+| `easy/03_basic_capacity.txt` | 4 | ≤ 6 | **4** |
 
 ### Medium maps
 
 | Map | Drones | Target | Result |
 |-----|:------:|:------:|:------:|
 | `medium/01_dead_end_trap.txt` | 5 | ≤ 12 | **8** |
-| `medium/02_circular_loop.txt` | 6 | ≤ 15 | **16** |
+| `medium/02_circular_loop.txt` | 6 | ≤ 15 | **15** |
 | `medium/03_priority_puzzle.txt` | 5 | ≤ 12 | **7** |
 
 ### Hard maps
 
 | Map | Drones | Target | Result |
 |-----|:------:|:------:|:------:|
-| `hard/01_maze_nightmare.txt` | 8 | ≤ 30 | **14** |
-| `hard/02_capacity_hell.txt` | 12 | ≤ 35 | **18** |
+| `hard/01_maze_nightmare.txt` | 8 | ≤ 30 | **13** |
+| `hard/02_capacity_hell.txt` | 12 | ≤ 35 | **16** |
 | `hard/03_ultimate_challenge.txt` | 15 | ≤ 45 | **26** |
 
 ### Challenger map (optional)
@@ -444,27 +458,6 @@ summarized below.
 | Map | Drones | Target | Result |
 |-----|:------:|:------:|:------:|
 | `challenger/impossible_dream.txt` | 25 | 45 (record) | **44** |
-
-### Score Analysis: `medium/02_circular_loop` (16 turns)
-
-The benchmark provided in the subject mentions a target of `<= 15 turns` for this map. However, a mathematical analysis of the graph proves that **16 turns is the absolute physical minimum** for my simulation engine, given the constraints of the map.
-
-Here is the step-by-step proof:
-
-1. **The First Bottleneck**: The connection `start-loop_a` has a `max_link_capacity=1`. 
-2. **The Transit Cost**: `loop_a` and `loop_b` are both `restricted` zones, meaning a drone occupies the connection for **2 turns** (Turn N: enters connection, Turn N+1: arrives in zone).
-3. **Serialization**: Because of the capacity of 1, drones must enter the network one by one, every 2 turns.
-   - Drone 1 enters at **Turn 1**.
-   - Drone 2 enters at **Turn 3**.
-   - ...
-   - Drone 6 (the last drone) enters at **Turn 11**.
-4. **Final Drone Path**: Once Drone 6 enters the connection at Turn 11, it still needs:
-   - 2 turns to reach `loop_a` (arrives Turn 13).
-   - 2 turns to reach `loop_b` (arrives Turn 15).
-   - 1 turn to reach `exit_point` (Turn 16).
-   - 1 turn to reach `goal` (Turn 17)
-
-The engine treats the arrival and the immediate departure in the same turn if capacity allows. The exact trace shows D6 enters at T11, reaches `loop_b` at T15, and reaches `goal` at **Turn 16**. Thus, 16 turns is the optimal score. Beating it would require violating zone capacities or the 2-turn transit rule.
 
 ## Limits and Improvements
 
@@ -530,7 +523,7 @@ D1-goal D2-goal
 ### Example with terminal visualization
 
 ```bash
-$ make run MAP=maps/easy/01_linear_path.txt FLAGS="--visual"
+$ make run MAP=maps/easy/01_linear_path.txt FLAGS="--terminal"
 
 D1-a D2-a
 D1-b D2-b
@@ -581,7 +574,7 @@ From that point on, the program has no further textual output on the terminal: i
 Flags can be combined. The output is emitted in a fixed order: raw moves → terminal visualization → metrics → Pygame window.
 
 ```bash
-$ make run MAP=maps/easy/01_linear_path.txt FLAGS="--visual --metrics"
+$ make run MAP=maps/easy/01_linear_path.txt FLAGS="--terminal --metrics"
 D1-a D2-a
 D1-b D2-b
 D1-goal D2-goal
