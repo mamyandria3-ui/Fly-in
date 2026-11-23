@@ -87,4 +87,4 @@ class Connection(BaseModel):
         raise ValueError(
                 f"Current zone {current_zone} not in connection "
                 f"{self.zone1_name}-{self.zone2_name}"
-        ) 
+        )

@@ -14,7 +14,7 @@ RESET = \033[0m
 
 help:
 	@echo "Available targets:"
-	@echo " install: create a virtual environement and install dependencies"
+	@echo " install: create a virtual environment and install dependencies"
 	@echo " run: run the pipeline"
 	@echo " debug: run under pdb"
 	@echo " lint: run flake8 and mypy"
@@ -28,7 +28,7 @@ venv: $(VENV)
 
 install: $(VENV)
 	@if command -v uv >/dev/null 2>&1; then \
-		uv pip install --python $(VENV)/bin/python --link-mode=copy -r requirements.txt; \
+		uv pip install --python $(PYTHON) --link-mode=copy -r requirements.txt; \
 	else \
 		$(VENV)/bin/pip install -r requirements.txt; \
 	fi
@@ -54,6 +54,6 @@ lint:
 	@printf "$(GREEN) Lint passed.$(RESET)\n"
 
 lint-strict:
-	@flake8 . --exclude="$(FLAKE8_EXCLUDE)"
-	@mypy . --strict --exclude="$(MYPY_EXCLUDE)"
+	@$(VENV)/bin/flake8 . --exclude="$(FLAKE8_EXCLUDE)"
+	@$(VENV)/bin/mypy . --strict --exclude="$(MYPY_EXCLUDE)"
 	@printf "$(GREEN) Strict lint passed.$(RESET)\n"

@@ -521,7 +521,7 @@ class PygameRenderer:
 
     def _draw_rainbow_zone(self,
                            screen: pygame.Surface,
-                           pos: tuple[int, int],
+                           pos: tuple[float, float],
                            radius: int = 45) -> None:
         """Draw a zone as a static rainbow wheel.
 

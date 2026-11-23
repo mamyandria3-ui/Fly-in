@@ -267,6 +267,6 @@ class TerminalRenderer:
                 parts.append(f"{zone_name}{YELLOW}({count}/{total}){RESET}")
         text = f"{GREEN}Zones:{RESET} " + " ".join(parts)
         for line in textwrap.wrap(text,
-                                   width=100,
-                                   subsequent_indent="       "):
+                                  width=100,
+                                  subsequent_indent="       "):
             print(f"  {line}")
