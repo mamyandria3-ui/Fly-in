@@ -342,7 +342,6 @@ The program is designed to **fail loudly and early** on invalid input, rather th
 - `a-b` and `b-a` are treated as the **same** connection and rejected as duplicates.
 - A zone name containing a **dash** breaks the `connection:` syntax: `a-b-c` splits into 3 parts and triggers `Invalid connection format`,
   making such a zone effectively unreachable.
-- `nb_drones` values above **5000** trigger a `ParseError` to prevent out-of-memory crashes on hostile or accidental input.
 - Comments (`#…`) are stripped **before** tokenization, so trailing comments after valid directives are accepted.
 
 #### 2. Runtime errors
@@ -403,7 +402,7 @@ An interactive 2D window that animates every drone along its path:
 
 - Zones are circles, sized and positioned from the map's coordinates, colored by their `color=` metadata or type.
 - Connections are drawn as lines between zone centers.
-- Drones are rotated triangles, staggered by ID so that multiple drones sharing a position remain distinguishable.
+- Drones are circle, staggered by ID so that multiple drones sharing a position remain distinguishable.
 - A HUD bar shows the current turn, delivered count, total count, and speed.
 - A legend explains zone-type colors and controls.
 - Delivered drones are counted when they get close enough to the end hub, giving immediate visual feedback on throughput.
@@ -417,10 +416,9 @@ The **HUD** (*Heads-Up Display*) is the overlay bar drawn at the top of the wind
 
 **UX benefits:** makes zones and connections immediately visible, allows the user to pan, control the speed, pause, and replay, and turns a dry log into an intuitive animation of the routing strategy.
 
-**Drone-count limit.** The Pygame renderer is **disabled above 1000 drones**: `main.py` detects the case and prints a warning suggesting the
-terminal renderer instead of opening the window.
+**Drone-count limit.** The Pygame renderer is **disabled above 500 drones**: `main.py` detects the case and prints a warning suggesting the terminal renderer instead of opening the window.
 
-The reason is rendering cost: every drone is drawn as a rotated triangle with a per-drone stagger offset, and the HUD recomputes the delivered count by iterating over all drones on **every frame**. At 1000+ drones, this per-frame work dominates the animation loop, the frame rate drops below the refresh rate, and the Pygame event loop can become unresponsive — the window freezes instead of animating. 
+The reason is rendering cost: every drone is drawn with a per-drone stagger offset, and the HUD recomputes the delivered count by iterating over all drones on **every frame**. At 500+ drones, this per-frame work dominates the animation loop, the frame rate drops below the refresh rate, and the Pygame event loop can become unresponsive — the window freezes instead of animating.
 
 The terminal renderer scales fine with any drone count because it emits **one line per turn**, independent of the number of drones, so it remains the recommended fallback for large fleets.
 
@@ -465,11 +463,11 @@ While the current implementation is highly optimized and beats the Challenger re
 
 ### Limits
 
-- **Planner Complexity O(N²)**: The Prioritized Planning algorithm simulates paths sequentially. In the worst-case scenario (a single-track corridor), the last drone might have to wait for `N-1` drones, leading to an O(N²) time complexity. This is why the Parser limits the simulation to 5,000 drones to prevent the UI/terminal from freezing on the evaluator's machine.
+- **Planner Complexity O(N²)**: The Prioritized Planning algorithm simulates paths sequentially. In the worst-case scenario (a single-track corridor), the last drone might have to wait for `N-1` drones, leading to an O(N²) time complexity.
 
 - **Static Routing**: Once the planner assigns a path and a schedule to a drone, it never changes it. If a drone is delayed during execution (which shouldn't happen with a perfect planner, but could due to a bug), it will not dynamically re-route.
 
-- **Pygame Rendering**: Rendering thousands of complex polygons at 60 FPS is hardware-intensive. A safety fallback automatically switches to terminal output if the drone count exceeds 1,000.
+- **Pygame Rendering**: Rendering thousands of complex polygons at 60 FPS is hardware-intensive. A safety fallback automatically switches to terminal output if the drone count exceeds 500.
 
 ### Future Improvement
 

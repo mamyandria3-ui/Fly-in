@@ -75,7 +75,7 @@ def main(args: argparse.Namespace) -> None:
     provided in ``args``, it may also print a colorized per-turn terminal
     visualisation, print aggregate simulation metrics, and open the Pygame
     graphical renderer. The Pygame renderer is skipped when the simulation
-    uses 1000 drones or more, to avoid freezing the window.
+    uses 500 drones or more, to avoid freezing the window.
 
     Args:
         args: Parsed command-line arguments, as returned by
