@@ -7,6 +7,8 @@ when no color is set). It also exposes the ANSI escape-code tables used for
 coloring.
 """
 
+import textwrap
+
 from network import Network
 from zone import Zone
 
@@ -14,6 +16,8 @@ from zone import Zone
 RESET = "\033[0m"
 BOLD = "\033[1m"
 YELLOW = "\033[33m"
+RED = "\033[31m"
+GREEN = "\033[32m"
 
 COLOR_MAP: dict[str, str] = {
     "black": "\033[30m",
@@ -94,9 +98,10 @@ class TerminalRenderer:
                 colorized = " ".join(
                     self._colorize_move(m) for m in line.split()
                 )
-                print(f"{BOLD}Turn {turn}:{RESET} {colorized}")
-
+                print(f"{RED}Turn {turn}:{RESET} {colorized}")
+            print()
             self._print_zone_states(zones_states[turn - 1])
+            print()
 
     def _colorize_move(self, move: str) -> str:
         """Apply colorization to a single ``D<id>-<dest>`` move.
@@ -239,27 +244,29 @@ class TerminalRenderer:
         return states
 
     def _print_zone_states(self, counts: dict[str, int]) -> None:
-        """Print the occupancy of every zone on one line.
+        """Print the occupancy of every zone, wrapped for readability.
 
-        For each zone, prints ``ZoneName(current/max)`` where ``current`` is
-        taken from the reconstructed occupancy map and ``max`` is the zone's
-        capacity (``∞`` for start and end hubs). The zone name is colored
-        with the same color as in the move display.
+        Zones are printed as ``ZoneName(count)``, sorted alphabetically.
+        The output wraps at 100 characters, with continuation lines
+        indented to align with the first zone name. Zone names are
+        **not colored** to keep the line readable when many zones are
+        present.
 
         Args:
-            counts: Mapping from zone name to the number of drones inside it
-                at the current turn.
+            counts: Mapping from zone name to the number of drones inside
+                it at the current turn.
         """
         parts: list[str] = []
-        for zone_name in sorted(self.network.zones):
+        for zone_name in self.network.zones:
             zone = self.network.get_zone(zone_name)
             count = counts.get(zone_name, 0)
+            total = str(zone.max_drones)
             if zone.zone_kind in ("start", "end"):
-                max_str = "∞"
+                parts.append(f"{zone_name}{YELLOW}({count}/inf){RESET}")
             else:
-                max_str = str(zone.max_drones)
-            color = self._color_for(zone_name)
-            parts.append(
-                f"{color}{zone_name}{RESET}({count}/{max_str})"
-            )
-        print(f"  {BOLD}Zones:{RESET} {' '.join(parts)}")
+                parts.append(f"{zone_name}{YELLOW}({count}/{total}){RESET}")
+        text = f"{GREEN}Zones:{RESET} " + " ".join(parts)
+        for line in textwrap.wrap(text,
+                                   width=100,
+                                   subsequent_indent="       "):
+            print(f"  {line}")
