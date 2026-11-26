@@ -109,14 +109,3 @@ class Network:
             zone.
         """
         return self.adjacency_list[zone_name]
-
-    def has_zone(self, name: str) -> bool:
-        """Return whether a zone with the given name exists in the network.
-
-        Args:
-            name: Name of the zone to test.
-
-        Returns:
-            ``True`` if the zone exists in the network, ``False`` otherwise.
-        """
-        return name in self.zones

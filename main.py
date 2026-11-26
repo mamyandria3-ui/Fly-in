@@ -33,7 +33,7 @@ def parse_args() -> argparse.Namespace:
 
     - ``--map``: path to the map file to simulate (defaults to
       ``maps/easy/01_linear_path.txt``).
-    - ``--visual``: enable the per-turn terminal visualisation.
+    - ``--terminal``: enable the per-turn terminal visualisation.
     - ``--pygame``: enable the Pygame graphical visualisation.
     - ``--metrics``: print simulation metrics at the end.
 
