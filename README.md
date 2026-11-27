@@ -471,7 +471,7 @@ summarized below.
 
 | Map | Drones | Target | Result |
 |-----|:------:|:------:|:------:|
-| `challenger/impossible_dream.txt` | 25 | 45 (record) | **44** |
+| `challenger/impossible_dream.txt` | 25 | 45 | **44** |
 
 ## Limits and Improvements
 
@@ -586,7 +586,7 @@ From that point on, the program has no further textual output on the terminal: i
 
 **Note.** If the map declares `>= 1000` drones, the Pygame window is not opened and the following warning is printed instead:
 
-![Pygame Visualizer](example.png)
+![Pygame Visualizer](preview.png)
 
 ### Combining flags
 
