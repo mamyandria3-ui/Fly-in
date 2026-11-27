@@ -372,7 +372,7 @@ This guarantees that **no raw stack trace is ever dumped on the user** for a rec
 
 ## Visual Representation
 
-The subject requires visual feedback. Two complementary renderers are provided, selectable through `--visual` and `--pygame`. Both renderers receive the same `output: list[str]` from the simulation, which keeps the rendering layer fully decoupled from the algorithm.
+The subject requires visual feedback. Two complementary renderers are provided, selectable through `--terminal` and `--pygame`. Both renderers receive the same `output: list[str]` from the simulation, which keeps the rendering layer fully decoupled from the algorithm.
 
 ### 1. Terminal renderer
 
