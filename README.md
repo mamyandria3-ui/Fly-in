@@ -73,7 +73,7 @@ Running make run or python3 main.py without any argument uses the default map ma
 | Flag | Effect |
 |------|--------|
 | `--map <path>` | Path to the map file to simulate (defaults to `maps/easy/01_linear_path.txt`). |
-| `--visual` | Adds a colored per-turn terminal visualization. |
+| `--terminal` | Adds a colored per-turn terminal visualization. |
 | `--pygame` | Opens an interactive Pygame window animating the simulation. |
 | `--metrics` | Prints aggregated simulation metrics at the end. |
 
