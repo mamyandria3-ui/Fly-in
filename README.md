@@ -172,7 +172,7 @@ AI (DeepSeek model V4.1-Flash) assistance was used **as a support tool**, not as
 
 - **Debugging** : Help interpreting `mypy` and `flake8` errors, resolving shell-quoting problems in the `Makefile`, and explaining edge cases in the parser (metadata brackets, duplicate connections).
 
-- **Pygame visualization** : Suggestions on rendering drone triangles, staggering drones that share a position, drawing the HUD and legend, and structuring the animation loop for clarity.
+- **Pygame visualization** : Suggestions on rendering drone, staggering drones that share a position, drawing the HUD and legend, and structuring the animation loop for clarity.
 
 - **Docstrings & README drafting** : The AI helped structure and phrase PEP 257 / Google-style docstrings and the README sections.
 
