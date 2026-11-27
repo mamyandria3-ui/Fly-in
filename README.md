@@ -379,9 +379,25 @@ The subject requires visual feedback. Two complementary renderers are provided, 
 ANSI-colored output, one block per turn:
 
 ```
-Turn 1: D1-a D2-a
-Turn 2: D1-b D2-b
-Turn 3: D1-goal D2-goal
+Turn 1: D1-waypoint1
+
+  Zones: start(1/inf) waypoint1(1/1) waypoint2(0/1)
+         goal(0/inf)
+
+Turn 2: D1-waypoint2 D2-waypoint1
+
+  Zones: start(0/inf) waypoint1(1/1) waypoint2(1/1)
+         goal(0/inf)
+
+Turn 3: D1-goal D2-waypoint2
+
+  Zones: start(0/inf) waypoint1(0/1) waypoint2(1/1)
+         goal(1/inf)
+
+Turn 4: D2-goal
+
+  Zones: start(0/inf) waypoint1(0/1) waypoint2(0/1)
+         goal(2/inf)
 ```
 
 Colors are picked from the zone's `color=` metadata when defined, and fallback to a type-based palette:
@@ -523,31 +539,36 @@ D1-goal D2-goal
 ```bash
 $ make run MAP=maps/easy/01_linear_path.txt FLAGS="--terminal"
 
-D1-a D2-a
-D1-b D2-b
-D1-goal D2-goal
+D1-waypoint1
+D1-waypoint2 D2-waypoint1
+D1-goal D2-waypoint2
+D2-goal
 
---- Terminal visualisation ---
+--- Terminal visualisation ---:
 
-Turn 1: D1-a D2-a
-Turn 2: D1-b D2-b
-Turn 3: D1-goal D2-goal
+Turn 1: D1-waypoint1
+
+  Zones: start(1/inf) waypoint1(1/1) waypoint2(0/1)
+         goal(0/inf)
+
+Turn 2: D1-waypoint2 D2-waypoint1
+
+  Zones: start(0/inf) waypoint1(1/1) waypoint2(1/1)
+         goal(0/inf)
+
+Turn 3: D1-goal D2-waypoint2
+
+  Zones: start(0/inf) waypoint1(0/1) waypoint2(1/1)
+         goal(1/inf)
+
+Turn 4: D2-goal
+
+  Zones: start(0/inf) waypoint1(0/1) waypoint2(0/1)
+         goal(2/inf)
 ```
 
 In a real terminal, each destination is **colored** according to the zone's `color=` metadata (falling back to its type when no color is
 set), and the drone id is rendered in **bold**:
-
-```text
-Turn 1: D1-a D2-a          # "a" and "b" appear in blue
-Turn 2: D1-b D2-b          # "goal" appears in red
-Turn 3: D1-goal D2-goal
-```
-
-Empty turns (drone waiting, connection congested, etc.) are shown explicitly instead of being skipped:
-
-```text
-Turn 4:  (no movement)
-```
 
 ### Example with graphical visualization
 
@@ -573,19 +594,40 @@ Flags can be combined. The output is emitted in a fixed order: raw moves → ter
 
 ```bash
 $ make run MAP=maps/easy/01_linear_path.txt FLAGS="--terminal --metrics"
-D1-a D2-a
-D1-b D2-b
-D1-goal D2-goal
 
---- Terminal visualisation ---
+D1-waypoint1
+D1-waypoint2 D2-waypoint1
+D1-goal D2-waypoint2
+D2-goal
 
-Turn 1: D1-a D2-a
-Turn 2: D1-b D2-b
-Turn 3: D1-goal D2-goal
+--- Terminal visualisation ---:
 
---- Simulation Metrics ---
+Turn 1: D1-waypoint1
 
- - total_turns: 3
- - drones_delivered: 2
- ...
+  Zones: start(1/inf) waypoint1(1/1) waypoint2(0/1)
+         goal(0/inf)
+
+Turn 2: D1-waypoint2 D2-waypoint1
+
+  Zones: start(0/inf) waypoint1(1/1) waypoint2(1/1)
+         goal(0/inf)
+
+Turn 3: D1-goal D2-waypoint2
+
+  Zones: start(0/inf) waypoint1(0/1) waypoint2(1/1)
+         goal(1/inf)
+
+Turn 4: D2-goal
+
+  Zones: start(0/inf) waypoint1(0/1) waypoint2(0/1)
+         goal(2/inf)
+
+--- Simulation Metrics ---:
+
+ -total_turns: 4
+ -drones_delivered: 2
+ -drones_total: 2
+ -avg_turns_per_drone: 3.50
+ -total_path_cost: 6.00
+ -drones_per_turn: 0.50
 ```
