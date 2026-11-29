@@ -66,15 +66,20 @@ class Simulation:
         end_name = self.network.end_hub_name
         start_zone = self.network.get_zone(start_name)
 
-        for i in range(1, self.network.nb_drones + 1):
-            drone = Drone(drone_id=i, current_location=start_name)
-            self.drones.append(drone)
-            start_zone.add_drone(i)
+        try:
+            for i in range(1, self.network.nb_drones + 1):
+                drone = Drone(drone_id=i, current_location=start_name)
+                self.drones.append(drone)
+                start_zone.add_drone(i)
 
-        self.scheduled_moves: dict[int, dict[int, str]] = {
-            i: {} for i in range(1, self.network.nb_drones + 1)
-        }
-        self._plan_all_drones(start_name, end_name)
+            self.scheduled_moves: dict[int, dict[int, str]] = {
+                i: {} for i in range(1, self.network.nb_drones + 1)
+            }
+            self._plan_all_drones(start_name, end_name)
+        except MemoryError:
+            raise RuntimeError(
+                f"Cannot allocate memory for {self.network.nb_drones}"
+            )
 
     def run(self) -> list[str]:
         """Execute the full simulation until all drones are delivered.

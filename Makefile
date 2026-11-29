@@ -49,7 +49,7 @@ clean:
 	@printf "$(GREEN) Caches and virtual environnement removed.$(RESET)\n"
 
 lint:
-	@$(VENV)/bin/flake8 . --exclude="$(FLAKE8_EXCLUDE)"	
+	@$(VENV)/bin/flake8 . --exclude="$(FLAKE8_EXCLUDE)"
 	@$(VENV)/bin/mypy . $(MYPY_FLAG) --exclude="$(MYPY_EXCLUDE)"
 	@printf "$(GREEN) Lint passed.$(RESET)\n"
 
