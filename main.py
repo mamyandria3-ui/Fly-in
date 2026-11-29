@@ -1,16 +1,9 @@
-"""Command-line entry point for the Fly-in drone routing simulation.
-
-This module provides the ``main`` entry point of the project. It parses the
-command-line arguments, reads and parses the map file, runs the simulation,
-and prints the resulting moves. Optional flags enable a terminal
-visualisation, simulation metrics, and a Pygame-based graphical animation.
-It also translates common runtime errors into clean, user-friendly messages
-with appropriate exit codes.
-"""
+"""Command-line entry point for the Fly-in drone routing simulation."""
 
 import argparse
 import sys
 from pathlib import Path
+from network import Network
 from parser import Parser
 from pathfinder import Pathfinder
 from simulation import Simulation
@@ -26,76 +19,80 @@ GREEN = "\033[32m"
 MAGENTA = "\033[35m"
 
 
-def parse_args() -> argparse.Namespace:
-    """Parse command-line arguments.
+class Application:
+    """Command-line application that runs the Fly-in simulation.
 
-    Defines and parses the arguments supported by the program:
-
-    - ``--map``: path to the map file to simulate (defaults to
-      ``maps/easy/01_linear_path.txt``).
-    - ``--terminal``: enable the per-turn terminal visualisation.
-    - ``--pygame``: enable the Pygame graphical visualisation.
-    - ``--metrics``: print simulation metrics at the end.
-
-    Returns:
-        The parsed arguments as an :class:`argparse.Namespace`.
+    Encapsulates argument parsing, simulation orchestration, and error
+    handling in a single object, so that ``main.py`` stays a thin entry
+    point and the project remains fully object-oriented.
     """
-    parser = argparse.ArgumentParser(
-        description="Fly-in drone routing simulation"
-    )
-    parser.add_argument(
-        "--map",
-        type=Path,
-        default="maps/easy/01_linear_path.txt",
-        help="Path to the map file to simulate"
-    )
-    parser.add_argument(
-        "--terminal",
-        action="store_true",
-        help="Display terminal output per turn"
-    )
-    parser.add_argument(
-        "--pygame",
-        action="store_true",
-        help="Display a graphical visualization with Pygame"
-    )
-    parser.add_argument(
-        "--metrics",
-        action="store_true",
-        help="Display metrics"
-    )
-    return parser.parse_args()
 
+    def __init__(self) -> None:
+        """Initialize the application with parsed command-line arguments."""
+        self.args = self._parse_args()
 
-def main(args: argparse.Namespace) -> None:
-    """Run the simulation and optionally display visualisations and metrics.
+    def _parse_args(self) -> argparse.Namespace:
+        """Parse command-line arguments.
 
-    Parses the map file, builds the network and the pathfinder, runs the
-    simulation, and prints the raw output moves. Depending on the flags
-    provided in ``args``, it may also print a colorized per-turn terminal
-    visualisation, print aggregate simulation metrics, and open the Pygame
-    graphical renderer. The Pygame renderer is skipped when the simulation
-    uses 500 drones or more, to avoid freezing the window.
+        Returns:
+            The parsed arguments as an :class:`argparse.Namespace`.
+        """
+        parser = argparse.ArgumentParser(
+            description="Fly-in drone routing simulation"
+        )
+        parser.add_argument(
+            "--map",
+            type=Path,
+            default="maps/easy/01_linear_path.txt",
+            help="Path to the map file to simulate"
+        )
+        parser.add_argument(
+            "--terminal",
+            action="store_true",
+            help="Display terminal output per turn"
+        )
+        parser.add_argument(
+            "--pygame",
+            action="store_true",
+            help="Display a graphical visualization with Pygame"
+        )
+        parser.add_argument(
+            "--metrics",
+            action="store_true",
+            help="Display metrics"
+        )
+        return parser.parse_args()
 
-    Args:
-        args: Parsed command-line arguments, as returned by
-            :func:`parse_args`.
-    """
-    parser = Parser()
-    network = parser.parse_file(str(args.map))
-    pathfinder = Pathfinder(network)
-    simulation = Simulation(network, pathfinder)
-    output = simulation.run()
+    def run(self) -> None:
+        """Run the full application pipeline."""
+        parser = Parser()
+        network = parser.parse_file(str(self.args.map))
+        pathfinder = Pathfinder(network)
+        simulation = Simulation(network, pathfinder)
+        output = simulation.run()
 
-    print()
-    for line in output:
-        print(line)
+        self._display_raw(output)
+        if self.args.terminal:
+            self._display_terminal(network, output)
+        if self.args.metrics:
+            self._display_metrics(simulation)
+        if self.args.pygame:
+            self._display_pygame(network, output)
 
-    if args.terminal:
+    def _display_raw(self, output: list[str]) -> None:
+        """Print the raw per-turn output."""
+        print()
+        for line in output:
+            print(line)
+
+    def _display_terminal(self, network: Network, output: list[str]) -> None:
+        """Print the colorized terminal visualization."""
         print(f"\n{BOLD}{CYAN}--- Terminal visualisation ---{RESET}:\n")
         terminal = TerminalRenderer(network)
         terminal.display(output)
-    if args.metrics:
+
+    def _display_metrics(self, simulation: Simulation) -> None:
+        """Print the simulation metrics."""
         metrics = simulation.get_metrics()
         print(f"\n{BOLD}{CYAN}--- Simulation Metrics ---{RESET}:\n")
         for key, value in metrics.items():
@@ -106,7 +103,9 @@ def main(args: argparse.Namespace) -> None:
                 formatted_val = f"{GREEN}{value}{RESET}"
             print(f" {formatted_key}: {formatted_val}")
         print()
-    if args.pygame:
+
+    def _display_pygame(self, network: Network, output: list[str]) -> None:
+        """Open the Pygame visualization."""
         if network.nb_drones > 500:
             print("\nToo many drones for Pygame !")
             print("Please use terminal output to prevent freezing.\n")
@@ -121,20 +120,20 @@ def main(args: argparse.Namespace) -> None:
 
 
 if __name__ == "__main__":
-    args = parse_args()
     try:
-        main(args)
+        app = Application()
+        app.run()
     except FileNotFoundError:
-        print(f"Error: file not found: {args.map}", file=sys.stderr)
+        print("Error: map file not found.", file=sys.stderr)
         sys.exit(1)
     except IsADirectoryError:
-        print(f"Error: {args.map} is a directory", file=sys.stderr)
+        print("Error: map file is a directory.", file=sys.stderr)
         sys.exit(1)
     except PermissionError:
-        print(f"Error: permission denied for {args.map}", file=sys.stderr)
+        print("Error: permission denied for this map file.", file=sys.stderr)
         sys.exit(1)
     except UnicodeDecodeError:
-        print(f"Error: {args.map} is not a valid text file", file=sys.stderr)
+        print("Error: map file is not a valid text file.", file=sys.stderr)
         sys.exit(1)
     except FlyInError as e:
         print(f"Error: {e}", file=sys.stderr)
