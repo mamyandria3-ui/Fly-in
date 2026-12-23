@@ -75,11 +75,11 @@ class Simulation:
             self.scheduled_moves: dict[int, dict[int, str]] = {
                 i: {} for i in range(1, self.network.nb_drones + 1)
             }
-            self._plan_all_drones(start_name, end_name)
         except MemoryError:
             raise RuntimeError(
                 f"Cannot allocate memory for {self.network.nb_drones}"
             )
+        self._plan_all_drones(start_name, end_name)
 
     def run(self) -> list[str]:
         """Execute the full simulation until all drones are delivered.

@@ -12,13 +12,6 @@ from terminal_renderer import TerminalRenderer
 from pygame_renderer import PygameRenderer
 
 
-RESET = "\033[0m"
-BOLD = "\033[1m"
-CYAN = "\033[36m"
-GREEN = "\033[32m"
-MAGENTA = "\033[35m"
-
-
 class Application:
     """Command-line application that runs the Fly-in simulation.
 
@@ -26,6 +19,12 @@ class Application:
     handling in a single object, so that ``main.py`` stays a thin entry
     point and the project remains fully object-oriented.
     """
+
+    RESET = "\033[0m"
+    BOLD = "\033[1m"
+    CYAN = "\033[36m"
+    GREEN = "\033[32m"
+    MAGENTA = "\033[35m"
 
     def __init__(self) -> None:
         """Initialize the application with parsed command-line arguments."""
@@ -87,20 +86,22 @@ class Application:
 
     def _display_terminal(self, network: Network, output: list[str]) -> None:
         """Print the colorized terminal visualization."""
-        print(f"\n{BOLD}{CYAN}--- Terminal visualisation ---{RESET}:\n")
+        print(f"\n{self.BOLD}{self.CYAN}--- Terminal visualisation "
+              f"---{self.RESET}:\n")
         terminal = TerminalRenderer(network)
         terminal.display(output)
 
     def _display_metrics(self, simulation: Simulation) -> None:
         """Print the simulation metrics."""
         metrics = simulation.get_metrics()
-        print(f"\n{BOLD}{CYAN}--- Simulation Metrics ---{RESET}:\n")
+        print(f"\n{self.BOLD}{self.CYAN}--- Simulation Metrics "
+              f"---{self.RESET}:\n")
         for key, value in metrics.items():
-            formatted_key = f"{MAGENTA}-{key}{RESET}"
+            formatted_key = f"{self.MAGENTA}-{key}{self.RESET}"
             if isinstance(value, float):
-                formatted_val = f"{GREEN}{value:.2f}{RESET}"
+                formatted_val = f"{self.GREEN}{value:.2f}{self.RESET}"
             else:
-                formatted_val = f"{GREEN}{value}{RESET}"
+                formatted_val = f"{self.GREEN}{value}{self.RESET}"
             print(f" {formatted_key}: {formatted_val}")
         print()
 

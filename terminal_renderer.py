@@ -13,47 +13,6 @@ from network import Network
 from zone import Zone
 
 
-RESET = "\033[0m"
-BOLD = "\033[1m"
-YELLOW = "\033[33m"
-RED = "\033[31m"
-GREEN = "\033[32m"
-
-COLOR_MAP: dict[str, str] = {
-    "black": "\033[30m",
-    "red": "\033[31m",
-    "green": "\033[32m",
-    "yellow": "\033[33m",
-    "blue": "\033[34m",
-    "magenta": "\033[35m",
-    "cyan": "\033[36m",
-    "white": "\033[37m",
-    "gray": "\033[90m",
-    "grey": "\033[90m",
-    "orange": "\033[38;5;208m",
-    "purple": "\033[38;5;93m",
-    "brown": "\033[38;5;94m",
-    "maroon": "\033[38;5;52m",
-    "darkred": "\033[38;5;88m",
-    "lime": "\033[38;5;118m",
-    "violet": "\033[38;5;177m",
-    "crimson": "\033[38;5;161m",
-    "gold": "\033[38;5;220m",
-}
-
-DEFAULT_COLOR = "\033[37m"
-CONNECTION_COLOR = "\033[35m"
-
-RAINBOW_PALETTE = [
-    "\033[31m",
-    "\033[33m",
-    "\033[32m",
-    "\033[36m",
-    "\033[34m",
-    "\033[35m",
-]
-
-
 class TerminalRenderer:
     """Render simulation output to the terminal with ANSI colors.
 
@@ -66,6 +25,46 @@ class TerminalRenderer:
         network: The :class:`Network` used to look up zone metadata when
             choosing colors.
     """
+
+    RESET = "\033[0m"
+    BOLD = "\033[1m"
+    YELLOW = "\033[33m"
+    RED = "\033[31m"
+    GREEN = "\033[32m"
+
+    COLOR_MAP: dict[str, str] = {
+        "black": "\033[30m",
+        "red": "\033[31m",
+        "green": "\033[32m",
+        "yellow": "\033[33m",
+        "blue": "\033[34m",
+        "magenta": "\033[35m",
+        "cyan": "\033[36m",
+        "white": "\033[37m",
+        "gray": "\033[90m",
+        "grey": "\033[90m",
+        "orange": "\033[38;5;208m",
+        "purple": "\033[38;5;93m",
+        "brown": "\033[38;5;94m",
+        "maroon": "\033[38;5;52m",
+        "darkred": "\033[38;5;88m",
+        "lime": "\033[38;5;118m",
+        "violet": "\033[38;5;177m",
+        "crimson": "\033[38;5;161m",
+        "gold": "\033[38;5;220m",
+    }
+
+    DEFAULT_COLOR = "\033[37m"
+    CONNECTION_COLOR = "\033[35m"
+
+    RAINBOW_PALETTE = [
+        "\033[31m",
+        "\033[33m",
+        "\033[32m",
+        "\033[36m",
+        "\033[34m",
+        "\033[35m",
+    ]
 
     def __init__(self, network: Network) -> None:
         """Initialize the renderer with the given network.
@@ -92,13 +91,13 @@ class TerminalRenderer:
         zones_states = self._replay_zone_states(output)
         for turn, line in enumerate(output, start=1):
             if not line:
-                print(f"{BOLD}Turn {turn}:{RESET} {YELLOW} "
-                      f"(no movement){RESET}")
+                print(f"{self.BOLD}Turn {turn}:{self.RESET} {self.YELLOW} "
+                      f"(no movement){self.RESET}")
             else:
                 colorized = " ".join(
                     self._colorize_move(m) for m in line.split()
                 )
-                print(f"{RED}Turn {turn}:{RESET} {colorized}")
+                print(f"{self.RED}Turn {turn}:{self.RESET} {colorized}")
             print()
             self._print_zone_states(zones_states[turn - 1])
             print()
@@ -124,12 +123,12 @@ class TerminalRenderer:
             zone = self.network.get_zone(dest)
             if zone.color == "rainbow":
                 return (
-                    f"{BOLD}{drone_id}{RESET}-"
+                    f"{self.BOLD}{drone_id}{self.RESET}-"
                     f"{self._rainbow_text(dest)}"
                 )
 
         color = self._color_for(dest)
-        return f"{BOLD}{drone_id}{RESET}-{color}{dest}{RESET}"
+        return f"{self.BOLD}{drone_id}{self.RESET}-{color}{dest}{self.RESET}"
 
     def _rainbow_text(self, text: str) -> str:
         """Render text with a cycling rainbow color per character.
@@ -145,9 +144,9 @@ class TerminalRenderer:
             with a reset code.
         """
         return "".join(
-            RAINBOW_PALETTE[i % len(RAINBOW_PALETTE)] + char
+            self.RAINBOW_PALETTE[i % len(self.RAINBOW_PALETTE)] + char
             for i, char in enumerate(text)
-        ) + RESET
+        ) + self.RESET
 
     def _color_for(self, dest: str) -> str:
         """Return the ANSI color code to use for a given destination.
@@ -165,12 +164,12 @@ class TerminalRenderer:
             The ANSI escape sequence corresponding to the chosen color.
         """
         if dest not in self.network.zones:
-            return CONNECTION_COLOR
+            return self.CONNECTION_COLOR
 
         zone = self.network.get_zone(dest)
 
         if zone.color and zone.color != "none":
-            return COLOR_MAP.get(zone.color.lower(), DEFAULT_COLOR)
+            return self.COLOR_MAP.get(zone.color.lower(), self.DEFAULT_COLOR)
 
         return self._fallback_color(zone)
 
@@ -192,14 +191,14 @@ class TerminalRenderer:
             The ANSI escape sequence corresponding to the chosen color.
         """
         if zone.zone_kind in ("start", "end"):
-            return COLOR_MAP["green"]
+            return self.COLOR_MAP["green"]
         if zone.zone_type == "priority":
-            return COLOR_MAP["cyan"]
+            return self.COLOR_MAP["cyan"]
         if zone.zone_type == "restricted":
-            return COLOR_MAP["yellow"]
+            return self.COLOR_MAP["yellow"]
         if zone.zone_type == "blocked":
-            return COLOR_MAP["red"]
-        return COLOR_MAP["blue"]
+            return self.COLOR_MAP["red"]
+        return self.COLOR_MAP["blue"]
 
     def _replay_zone_states(self,
                             output: list[str]) -> list[dict[str, int]]:
@@ -262,10 +261,18 @@ class TerminalRenderer:
             count = counts.get(zone_name, 0)
             total = str(zone.max_drones)
             if zone.zone_kind in ("start", "end"):
-                parts.append(f"{zone_name}{YELLOW}({count}/inf){RESET}")
+                parts.append(
+                    f"{zone_name}{self.YELLOW}"
+                    f"({count}/inf)"
+                    f"{self.RESET}"
+                )
             else:
-                parts.append(f"{zone_name}{YELLOW}({count}/{total}){RESET}")
-        text = f"{GREEN}Zones:{RESET} " + " ".join(parts)
+                parts.append(
+                    f"{zone_name}{self.YELLOW}"
+                    f"({count}/{total})"
+                    f"{self.RESET}"
+                )
+        text = f"{self.GREEN}Zones:{self.RESET} " + " ".join(parts)
         for line in textwrap.wrap(text,
                                   width=100,
                                   subsequent_indent="       "):

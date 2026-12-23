@@ -19,48 +19,6 @@ os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 import pygame  # noqa: E402
 
 
-COLOR_MAP: dict[str, tuple[int, int, int]] = {
-    "black": (0, 0, 0),
-    "red": (255, 0, 0),
-    "green": (0, 255, 0),
-    "yellow": (255, 255, 0),
-    "blue": (0, 0, 255),
-    "magenta": (255, 0, 255),
-    "cyan": (0, 255, 255),
-    "white": (255, 255, 255),
-    "gray": (128, 128, 128),
-    "grey": (128, 128, 128),
-    "orange": (255, 165, 0),
-    "purple": (128, 0, 128),
-    "brown": (165, 42, 42),
-    "lime": (50, 205, 50),
-    "gold": (255, 215, 0),
-    "maroon": (128, 0, 0),
-    "darkred": (139, 0, 0),
-    "violet": (238, 130, 238),
-    "crimson": (220, 20, 60),
-}
-
-WINDOW_WIDTH = 1280
-WINDOW_HEIGHT = 720
-SCALE = 150
-PADDING = 100
-
-BG = (30, 30, 30)
-LINE = (100, 100, 100)
-DRONE_COLOR = [
-    (255, 0, 0),
-    (0, 255, 0),
-    (0, 0, 255),
-    (255, 255, 0),
-    (255, 0, 255),
-]
-DEFAULT_COLOR = (200, 200, 200)
-
-DRONE_RADIUS = 8
-STAGGER_STEP = 16
-
-
 class PygameRenderer:
     """Replay simulation output as an animated 2D graph in Pygame.
 
@@ -80,6 +38,47 @@ class PygameRenderer:
         camera_x: Current horizontal camera panning offset in pixels.
         camera_y: Current vertical camera panning offset in pixels.
     """
+
+    COLOR_MAP: dict[str, tuple[int, int, int]] = {
+        "black": (0, 0, 0),
+        "red": (255, 0, 0),
+        "green": (0, 255, 0),
+        "yellow": (255, 255, 0),
+        "blue": (0, 0, 255),
+        "magenta": (255, 0, 255),
+        "cyan": (0, 255, 255),
+        "white": (255, 255, 255),
+        "gray": (128, 128, 128),
+        "grey": (128, 128, 128),
+        "orange": (255, 165, 0),
+        "purple": (128, 0, 128),
+        "brown": (165, 42, 42),
+        "lime": (50, 205, 50),
+        "gold": (255, 215, 0),
+        "maroon": (128, 0, 0),
+        "darkred": (139, 0, 0),
+        "violet": (238, 130, 238),
+        "crimson": (220, 20, 60),
+    }
+
+    WINDOW_WIDTH = 1280
+    WINDOW_HEIGHT = 720
+    SCALE = 150
+    PADDING = 100
+
+    BG = (30, 30, 30)
+    LINE = (100, 100, 100)
+    DRONE_COLOR = [
+        (255, 0, 0),
+        (0, 255, 0),
+        (0, 0, 255),
+        (255, 255, 0),
+        (255, 0, 255),
+    ]
+    DEFAULT_COLOR = (200, 200, 200)
+
+    DRONE_RADIUS = 8
+    STAGGER_STEP = 16
 
     def __init__(self, network: Network) -> None:
         """Initialize the renderer and compute the graph's pixel layout.
@@ -104,11 +103,11 @@ class PygameRenderer:
             self.min_y = min(zone.y for zone in self.network.zones.values())
             self.max_y = max(zone.y for zone in self.network.zones.values())
 
-            width_pixels = (self.max_x - self.min_x) * SCALE
-            height_pixels = (self.max_y - self.min_y) * SCALE
+            width_pixels = (self.max_x - self.min_x) * self.SCALE
+            height_pixels = (self.max_y - self.min_y) * self.SCALE
 
-            self.offset_x = (WINDOW_WIDTH - width_pixels) // 2
-            self.offset_y = (WINDOW_HEIGHT - height_pixels) // 2
+            self.offset_x = (self.WINDOW_WIDTH - width_pixels) // 2
+            self.offset_y = (self.WINDOW_HEIGHT - height_pixels) // 2
 
         self.camera_x = 0
         self.camera_y = 0
@@ -123,8 +122,8 @@ class PygameRenderer:
             A ``(x, y)`` tuple of integers in window pixel coordinates,
             accounting for centering offsets and the current camera position.
         """
-        px = (zone.x - self.min_x) * SCALE + self.offset_x + self.camera_x
-        py = (self.max_y - zone.y) * SCALE + self.offset_y + self.camera_y
+        px = (zone.x - self.min_x) * self.SCALE + self.offset_x + self.camera_x
+        py = (self.max_y - zone.y) * self.SCALE + self.offset_y + self.camera_y
         return (px, py)
 
     def _get_dest_pixel_pos(self, dest: str) -> tuple[int, int]:
@@ -172,7 +171,8 @@ class PygameRenderer:
                 the ``"D<id>-<dest>"`` format.
         """
         pygame.init()
-        screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
+        screen = pygame.display.set_mode((self.WINDOW_WIDTH,
+                                          self.WINDOW_HEIGHT))
         pygame.display.set_caption("Fly-in Simulation")
         clock = pygame.time.Clock()
 
@@ -246,7 +246,7 @@ class PygameRenderer:
                     if not is_paused:
                         f += speed_multiplier
 
-                    screen.fill(BG)
+                    screen.fill(self.BG)
                     self._draw_graph(screen)
                     self._draw_legend(screen)
 
@@ -318,7 +318,7 @@ class PygameRenderer:
                 if restart:
                     break
 
-                screen.fill(BG)
+                screen.fill(self.BG)
                 self._draw_graph(screen)
                 self._draw_legend(screen)
 
@@ -331,7 +331,7 @@ class PygameRenderer:
                 font = pygame.font.SysFont(None, 72, bold=True)
                 text = font.render("SUCCESS", True, (100, 255, 100))
                 text_rect = text.get_rect(
-                    center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2)
+                    center=(self.WINDOW_WIDTH // 2, self.WINDOW_HEIGHT // 2)
                 )
 
                 bg_rect = text_rect.inflate(40, 20)
@@ -349,7 +349,8 @@ class PygameRenderer:
                     "Press R to Replay or ESC to Quit", True, (200, 200, 200)
                 )
                 sub_rect = sub_text.get_rect(
-                    center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 + 60)
+                    center=(self.WINDOW_WIDTH // 2,
+                            self.WINDOW_HEIGHT // 2 + 60)
                 )
                 screen.blit(sub_text, sub_rect)
 
@@ -378,7 +379,7 @@ class PygameRenderer:
             total: Total number of drones in the simulation.
             speed: Current speed multiplier applied to the animation.
         """
-        hud_surface = pygame.Surface((WINDOW_WIDTH, 60), pygame.SRCALPHA)
+        hud_surface = pygame.Surface((self.WINDOW_WIDTH, 60), pygame.SRCALPHA)
         hud_surface.fill((0, 0, 0, 180))
         screen.blit(hud_surface, (0, 0))
 
@@ -398,14 +399,14 @@ class PygameRenderer:
             f"Delivered: {delivered} / {total}", True, (100, 255, 100)
         )
 
-        screen.blit(speed_text, (WINDOW_WIDTH - 450, 20))
-        screen.blit(turn_text, (WINDOW_WIDTH - 300, 20))
-        screen.blit(delivered_text, (WINDOW_WIDTH - 150, 20))
+        screen.blit(speed_text, (self.WINDOW_WIDTH - 450, 20))
+        screen.blit(turn_text, (self.WINDOW_WIDTH - 300, 20))
+        screen.blit(delivered_text, (self.WINDOW_WIDTH - 150, 20))
 
         pygame.draw.line(screen,
                          (100, 100, 100),
                          (0, 60),
-                         (WINDOW_WIDTH, 60),
+                         (self.WINDOW_WIDTH, 60),
                          2)
 
     def _draw_legend(self, screen: pygame.Surface) -> None:
@@ -418,8 +419,8 @@ class PygameRenderer:
             screen: The Pygame surface to draw onto.
         """
         font = pygame.font.SysFont(None, 18)
-        start_x = WINDOW_WIDTH - 260
-        start_y = WINDOW_HEIGHT - 180
+        start_x = self.WINDOW_WIDTH - 260
+        start_y = self.WINDOW_HEIGHT - 180
 
         legend_surface = pygame.Surface((250, 160), pygame.SRCALPHA)
         legend_surface.fill((0, 0, 0, 200))
@@ -432,15 +433,15 @@ class PygameRenderer:
 
         items = [
             ("Normal", (0, 0, 0)),
-            ("Restricted", COLOR_MAP["yellow"]),
-            ("Priority", COLOR_MAP["cyan"]),
-            ("Blocked", COLOR_MAP["red"]),
+            ("Restricted", self.COLOR_MAP["yellow"]),
+            ("Priority", self.COLOR_MAP["cyan"]),
+            ("Blocked", self.COLOR_MAP["red"]),
         ]
 
         for i, (label, color) in enumerate(items):
             y_pos = start_y + 20 + (i * 22)
             pygame.draw.circle(screen,
-                               DEFAULT_COLOR,
+                               self.DEFAULT_COLOR,
                                (start_x + 25, y_pos),
                                10)
             pygame.draw.circle(screen, color, (start_x + 25, y_pos), 10, 3)
@@ -479,7 +480,7 @@ class PygameRenderer:
             zone2 = self.network.get_zone(conn.zone2_name)
             pos1 = self._get_pixel_pos(zone1)
             pos2 = self._get_pixel_pos(zone2)
-            pygame.draw.line(screen, LINE, pos1, pos2, 4)
+            pygame.draw.line(screen, self.LINE, pos1, pos2, 4)
 
         for zone in self.network.zones.values():
             pos = self._get_pixel_pos(zone)
@@ -492,22 +493,23 @@ class PygameRenderer:
                 continue
 
             if zone.color and zone.color != "none":
-                color = COLOR_MAP.get(zone.color.lower(), DEFAULT_COLOR)
+                color = self.COLOR_MAP.get(zone.color.lower(),
+                                           self.DEFAULT_COLOR)
             else:
                 if zone.zone_kind == "start":
-                    color = COLOR_MAP["green"]
+                    color = self.COLOR_MAP["green"]
                 elif zone.zone_kind == "end":
-                    color = COLOR_MAP["red"]
+                    color = self.COLOR_MAP["red"]
                 else:
-                    color = DEFAULT_COLOR
+                    color = self.DEFAULT_COLOR
 
             border_color = (0, 0, 0)
             if zone.zone_type == "restricted":
-                border_color = COLOR_MAP["yellow"]
+                border_color = self.COLOR_MAP["yellow"]
             elif zone.zone_type == "priority":
-                border_color = COLOR_MAP["cyan"]
+                border_color = self.COLOR_MAP["cyan"]
             elif zone.zone_type == "blocked":
-                border_color = COLOR_MAP["red"]
+                border_color = self.COLOR_MAP["red"]
 
             pygame.draw.circle(screen, color, pos, 45)
             pygame.draw.circle(screen, border_color, pos, 45, 3)
@@ -570,15 +572,15 @@ class PygameRenderer:
         font = pygame.font.SysFont(None, 16, bold=True)
 
         for drone_id, (px, py, angle) in positions.items():
-            color = DRONE_COLOR[drone_id % len(DRONE_COLOR)]
+            color = self.DRONE_COLOR[drone_id % len(self.DRONE_COLOR)]
 
-            stagger = (2 - (drone_id - 1) % 5) * STAGGER_STEP
+            stagger = (2 - (drone_id - 1) % 5) * self.STAGGER_STEP
             px += int(math.cos(angle) * stagger)
             py += int(math.sin(angle) * stagger)
 
-            pygame.draw.circle(screen, color, (px, py), DRONE_RADIUS)
+            pygame.draw.circle(screen, color, (px, py), self.DRONE_RADIUS)
             pygame.draw.circle(screen, (0, 0, 0), (px, py),
-                               DRONE_RADIUS, 2)
+                               self.DRONE_RADIUS, 2)
 
             text = font.render(str(drone_id), True, (0, 0, 0))
             text_rect = text.get_rect(center=(px, py))
